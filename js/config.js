@@ -18,7 +18,7 @@ window.SITE = {
     { label: 'LinkedIn',  url: 'https://linkedin.com/in/namannn04' }
   ],
   // The hero showreel is cut from these films, in order (re-render after changing).
-  reel: ['frame', 'hello', 'twist', 'liftoff', 'ascii', 'cradle', 'orbit', 'bloom', 'drizzle', 'keys', 'almanac', 'cubes', 'postmark', 'spiral', 'hush', 'pods', 'mark', 'conveyor', 'gyro', 'emboss'],
+  reel: ['frame', 'cradle', 'hello', 'gyro', 'reveal', 'liftoff', 'keys', 'ascii', 'orbit', 'pods', 'drizzle', 'twist', 'postmark', 'bloom', 'almanac', 'cubes', 'hush', 'spiral', 'mark', 'conveyor', 'emboss'],
   // The "Showcase" playlist (no re-render needed).
-  showcase: ['hello', 'frame', 'ascii', 'liftoff', 'orbit', 'drizzle', 'postmark']
+  showcase: ['hello', 'cradle', 'frame', 'reveal', 'gyro', 'ascii', 'liftoff']
 };
