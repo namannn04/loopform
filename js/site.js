@@ -393,6 +393,7 @@
     $('#pLen').textContent = c.dur.toFixed(1) + ' s';
     $('#pBpm').textContent = `${c.bpm} bpm · ${c.style}`;
     const dl = $('#pDownload'); dl.href = c.src; dl.setAttribute('download', `${c.id}.mp4`);
+    const rl = $('#pReel'); rl.hidden = !c.vertical; if (c.vertical) { rl.href = c.vertical; rl.setAttribute('download', `${c.id}-reel.mp4`); }
     $('#pDur').textContent = fmtD(c.dur);
     $('#pTime').textContent = fmtD(0);
     setProgress(0);

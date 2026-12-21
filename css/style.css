@@ -390,6 +390,9 @@ em { font-family: var(--serif); font-style: italic; font-weight: 300; letter-spa
 .p-spec dt { font: 500 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
 .p-spec dd { margin: 3px 0 0; font-size: 13px; font-weight: 700; }
 .player .btn-ink { background: var(--p-ink); color: var(--p-room); }
+.player .btn-line { color: var(--p-ink); box-shadow: inset 0 0 0 1.5px var(--p-ink); margin-left: 6px; }
+.player .btn-line:hover { background: var(--p-ink); color: var(--p-room); }
+.btn[hidden] { display: none; }
 .player .btn-ink:hover { color: var(--night); }
 .p-keys { display: none; font: 500 11px/1.8 var(--mono); opacity: .55; }
 @media (min-width: 640px) {
