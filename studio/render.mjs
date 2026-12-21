@@ -8,6 +8,7 @@
 
      media/clips/<id>.mp4     1920×1080 · 60 fps · H.264 + AAC (master)
      media/previews/<id>.mp4  960×540 · 30 fps · silent (card hover / autoplay)
+     media/plates/<id>.mp4    stories only: the same film without its captions (hero reel, Featured)
      media/posters/<id>.jpg   1280×720 still
      media/reel.mp4           the hero showreel, cut from the masters (+ media/reel.jpg)
      js/catalog.js            metadata the website reads
@@ -37,7 +38,7 @@ const reelOnly = args.includes('--reel') || postersOnly;
 const skipExisting = args.includes('--skip-existing');
 
 const P = (...p) => join(ROOT, ...p);
-['media/clips', 'media/previews', 'media/posters', 'studio/.cache'].forEach((d) => mkdirSync(P(d), { recursive: true }));
+['media/clips', 'media/previews', 'media/plates', 'media/posters', 'studio/.cache'].forEach((d) => mkdirSync(P(d), { recursive: true }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timed out: ' + what)), ms))]);
 const mb = (f) => (statSync(f).size / 1048576).toFixed(2) + ' MB';
@@ -46,10 +47,13 @@ const TOTV = 'scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_m
 // stills are cut from BT.709 limited-range video; a JPEG is BT.601 full-range, so convert both, or posters come out dark
 const JPEG = 'in_range=tv:in_color_matrix=bt709:out_range=pc:out_color_matrix=bt601';
 
-/** Cut the poster still of film `m` from its master. */
+/** The clean picture of a film: a story's plate (no captions), otherwise its master. */
+const clean = (m) => (existsSync(P('media/plates', m.id + '.mp4')) ? P('media/plates', m.id + '.mp4') : P('media/clips', m.id + '.mp4'));
+
+/** Cut the poster still of film `m` from its clean picture. */
 function poster(m) {
   const pt = Math.min(m.dur - 0.05, m.poster != null ? m.poster : m.dur * 0.5);
-  return run(FFMPEG, ['-y', '-loglevel', 'error', '-ss', String(pt), '-i', P('media/clips', m.id + '.mp4'), '-frames:v', '1', '-vf', `scale=1280:720:flags=lanczos:${JPEG},format=yuvj420p`, '-q:v', '3', P('media/posters', m.id + '.jpg')]);
+  return run(FFMPEG, ['-y', '-loglevel', 'error', '-ss', String(pt), '-i', clean(m), '-frames:v', '1', '-vf', `scale=1280:720:flags=lanczos:${JPEG},format=yuvj420p`, '-q:v', '3', P('media/posters', m.id + '.jpg')]);
 }
 
 function run(cmd, argv, opts = {}) {
@@ -126,26 +130,36 @@ function report() {
   process.stdout.write('\r  ' + line.padEnd(110).slice(0, 160));
 }
 
-async function renderFilm(page, m) {
-  const out = P('media/clips', m.id + '.mp4');
-  const part = P('studio/.cache', m.id + '.part.mp4');
-  const t0 = Date.now();
-  const wav = P('studio/.cache', m.id + '.wav');
-  writeFileSync(wav, Buffer.from(await page.ev(`R.wav(${JSON.stringify(m.id)})`), 'base64'));
+/** Draw every frame of film `m` in the page and encode it to `out` (with the soundtrack `wav`, if given). */
+async function encode(page, m, out, { wav = null, cleanPass = false, label = m.id } = {}) {
+  const part = out.replace(/\.mp4$/, '.part.mp4');
   const total = Math.round(m.dur * FPS);
+  const audio = wav ? ['-i', wav, '-map', '0:v', '-map', '1:a'] : ['-an'];
+  const aenc = wav ? ['-c:a', 'aac', '-b:a', '160k', '-shortest'] : [];
   let ff;
-  const done = run(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', 'pipe:0', '-i', wav,
-    '-map', '0:v', '-map', '1:a', '-vf', TOTV, ...COLOR, '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-profile:v', 'high', '-level', '4.2',
-    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-shortest', part], { stdin: true, onSpawn: (p) => (ff = p) });
+  const done = run(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', 'pipe:0', ...audio,
+    '-vf', TOTV, ...COLOR, '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-profile:v', 'high', '-level', '4.2',
+    ...aenc, '-movflags', '+faststart', part], { stdin: true, onSpawn: (p) => (ff = p) });
   for (let i = 0; i < total; i += BATCH) {
     const n = Math.min(BATCH, total - i);
-    const frames = await withTimeout(page.ev(`R.frames(${JSON.stringify(m.id)}, ${i}, ${n}, ${FPS})`), 180000, `${m.id} frame ${i}`).catch((e) => { ff.kill('SIGKILL'); throw e; });
+    const frames = await withTimeout(page.ev(`R.frames(${JSON.stringify(m.id)}, ${i}, ${n}, ${FPS}, 0.95, ${cleanPass})`), 180000, `${m.id} frame ${i}`).catch((e) => { ff.kill('SIGKILL'); throw e; });
     for (const b64 of frames) if (!ff.stdin.write(Buffer.from(b64, 'base64'))) await new Promise((r) => ff.stdin.once('drain', r));
-    status.set(m.id, `${Math.round(((i + n) / total) * 100)}%`); report();
+    status.set(label, `${Math.round(((i + n) / total) * 100)}%`); report();
   }
   ff.stdin.end();
   await done;
   renameSync(part, out);
+  status.delete(label);
+}
+
+async function renderFilm(page, m) {
+  const out = P('media/clips', m.id + '.mp4');
+  const t0 = Date.now();
+  const wav = P('studio/.cache', m.id + '.wav');
+  writeFileSync(wav, Buffer.from(await page.ev(`R.wav(${JSON.stringify(m.id)})`), 'base64'));
+  await encode(page, m, out, { wav });
+  // stories also get a clean plate without their captions
+  if (m.kind === '2d') await encode(page, m, P('media/plates', m.id + '.mp4'), { cleanPass: true, label: m.id + ' plate' });
   await run(FFMPEG, ['-y', '-loglevel', 'error', '-i', out, '-an', '-vf', 'fps=30,scale=960:540:flags=lanczos', ...COLOR, '-c:v', 'libx264', '-preset', 'slow', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', P('media/previews', m.id + '.mp4')]);
   await poster(m);
   rmSync(wav, { force: true });
@@ -159,7 +173,7 @@ async function renderReel(meta, ids) {
   const inputs = [], chains = [];
   films.forEach((m, i) => {
     const start = Math.max(0, Math.min(m.dur - REEL_SEG, (m.poster != null ? m.poster : m.dur / 2) - REEL_SEG / 2));
-    inputs.push('-ss', start.toFixed(3), '-t', String(REEL_SEG), '-i', P('media/clips', m.id + '.mp4'));
+    inputs.push('-ss', start.toFixed(3), '-t', String(REEL_SEG), '-i', clean(m));
     chains.push(`[${i}:v]settb=AVTB,fps=60,scale=1600:900:flags=lanczos,format=yuv420p[v${i}]`);
   });
   let last = 'v0', offset = 0;
@@ -181,7 +195,8 @@ async function writeCatalog(meta, reel) {
   const clips = [];
   for (const { poster, ...m } of meta) {
     const room = existsSync(P('media/posters', m.id + '.jpg')) ? await roomColour(m.id) : null;
-    clips.push({ ...m, room, src: `media/clips/${m.id}.mp4`, preview: `media/previews/${m.id}.mp4`, poster: `media/posters/${m.id}.jpg` });
+    const plate = existsSync(P('media/plates', m.id + '.mp4')) ? { plate: `media/plates/${m.id}.mp4` } : {};
+    clips.push({ ...m, room, src: `media/clips/${m.id}.mp4`, preview: `media/previews/${m.id}.mp4`, poster: `media/posters/${m.id}.jpg`, ...plate });
   }
   const body = `/* Generated by studio/render.mjs. Do not edit by hand; edit the film in studio/films and re-render. */\nwindow.CATALOG = ${JSON.stringify({ generated: new Date().toISOString(), clips, reel: { src: 'media/reel.mp4', poster: 'media/reel.jpg', dur: reel.dur, chapters: reel.chapters } }, null, 2)};\n`;
   writeFileSync(P('js/catalog.js'), body);
