@@ -231,9 +231,9 @@
     SEASONS.forEach((s, i) => {
       const a = i === 0 ? 0.95 : s.t + 0.25, b = i < 3 ? SEASONS[i + 1].t - 0.35 : END - 0.25;
       const k = seg(t, a, a + 0.8), out = seg(t, b, b + 0.45);
-      rise(g, '0' + (i + 1) + ' / 04', 520, 470, { font: FONTS.mono(18), color: '#8a7f78', k, out, align: 'right', stagger: 0.03 });
-      rise(g, s.name, 520, 580, { font: FONTS.serif(112, 300), color: INK, k, out, align: 'right', stagger: 0.05 });
-      rise(g, s.months, 1400, 540, { font: FONTS.mono(18), color: '#8a7f78', k: seg(t, a + 0.15, a + 0.95), out, stagger: 0.02 });
+      rise(g, '0' + (i + 1) + ' / 04', 520, 470, { cap: true, font: FONTS.mono(18), color: '#8a7f78', k, out, align: 'right', stagger: 0.03 });
+      rise(g, s.name, 520, 580, { cap: true, font: FONTS.serif(112, 300), color: INK, k, out, align: 'right', stagger: 0.05 });
+      rise(g, s.months, 1400, 540, { cap: true, font: FONTS.mono(18), color: '#8a7f78', k: seg(t, a + 0.15, a + 0.95), out, stagger: 0.02 });
     });
   }
 
@@ -260,8 +260,8 @@
       }
       if (t < END + 0.2) captions(g, t);
       const k = seg(t, END + 0.55, END + 1.25), out = seg(t, 11.15, 11.6);
-      rise(g, 'Almanac', 790, 575, { font: FONTS.display(128, 800), color: INK, k, out, stagger: 0.07, track: -0.04 });
-      rise(g, 'Every season, beautifully planned.', 796, 650, { font: FONTS.serif(40, 300), color: '#5d524c', k: seg(t, END + 0.8, END + 1.5), out, stagger: 0.012 });
+      rise(g, 'Almanac', 790, 575, { cap: true, font: FONTS.display(128, 800), color: INK, k, out, stagger: 0.07, track: -0.04 });
+      rise(g, 'Every season, beautifully planned.', 796, 650, { cap: true, font: FONTS.serif(40, 300), color: '#5d524c', k: seg(t, END + 0.8, END + 1.5), out, stagger: 0.012 });
     }
   });
 })();

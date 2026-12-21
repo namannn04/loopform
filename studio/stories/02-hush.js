@@ -196,14 +196,14 @@
 
       // captions and the counter
       const c1 = seg(t, 0.8, 1.6), c1o = seg(t, 2.2, 2.6);
-      rise(g, 'Can\u2019t sleep?', 600, 500, { font: FONTS.serif(92, 300), color: CREAM, k: c1, out: c1o, align: 'right', stagger: 0.04 });
+      rise(g, 'Can\u2019t sleep?', 600, 500, { cap: true, font: FONTS.serif(92, 300), color: CREAM, k: c1, out: c1o, align: 'right', stagger: 0.04 });
       const c2 = seg(t, 2.5, 3.3), c2o = seg(t, 6.7, 7.1);
-      rise(g, 'Count with us.', 600, 500, { font: FONTS.serif(92, 300), color: CREAM, k: c2, out: c2o, align: 'right', stagger: 0.04 });
+      rise(g, 'Count with us.', 600, 500, { cap: true, font: FONTS.serif(92, 300), color: CREAM, k: c2, out: c2o, align: 'right', stagger: 0.04 });
       const c3 = seg(t, 7.2, 8.0), c3o = seg(t, 8.45, 8.8);
-      rise(g, 'Out like a light.', 600, 500, { font: FONTS.serif(92, 300), color: CREAM, k: c3, out: c3o, align: 'right', stagger: 0.035 });
+      rise(g, 'Out like a light.', 600, 500, { cap: true, font: FONTS.serif(92, 300), color: CREAM, k: c3, out: c3o, align: 'right', stagger: 0.035 });
       // odometer: each digit rolls up when a sheep is over the fence
       const cIn = seg(t, 2.6, 3.2), cOut = seg(t, 6.7, 7.1);
-      if (cIn > 0 && cOut < 1) {
+      if (cIn > 0 && cOut < 1 && !Story.clean) {
         g.save();
         const x = 1330, y = 540, size = 150;
         g.beginPath(); g.rect(x - 20, y - size * 0.95, size * 1.2, size * 1.15); g.clip();
@@ -212,7 +212,7 @@
         g.font = FONTS.display(size, 800); g.fillStyle = CREAM; g.textBaseline = 'alphabetic';
         for (let d = 0; d <= 3; d++) g.fillText(String(d), x, y + (d - n) * size * 1.05 + yIn);
         g.restore();
-        rise(g, 'SHEEP COUNTED', 1334, 590, { font: FONTS.mono(18), color: DIM, k: seg(t, 2.8, 3.4), out: cOut, stagger: 0.02 });
+        rise(g, 'SHEEP COUNTED', 1334, 590, { cap: true, font: FONTS.mono(18), color: DIM, k: seg(t, 2.8, 3.4), out: cOut, stagger: 0.02 });
       }
 
       // end card: the app icon and the name
@@ -228,8 +228,8 @@
         g.restore();
       }
       const k = seg(t, END + 0.3, END + 1.0), out = seg(t, 11.1, 11.55);
-      rise(g, 'Hush', 900, 585, { font: FONTS.display(150, 800), color: CREAM, k, out, stagger: 0.08, track: -0.03 });
-      rise(g, 'Sleep comes easier.', 906, 650, { font: FONTS.serif(40, 300), color: DIM, k: seg(t, END + 0.55, END + 1.25), out, stagger: 0.015 });
+      rise(g, 'Hush', 900, 585, { cap: true, font: FONTS.display(150, 800), color: CREAM, k, out, stagger: 0.08, track: -0.03 });
+      rise(g, 'Sleep comes easier.', 906, 650, { cap: true, font: FONTS.serif(40, 300), color: DIM, k: seg(t, END + 0.55, END + 1.25), out, stagger: 0.015 });
     }
   });
 })();

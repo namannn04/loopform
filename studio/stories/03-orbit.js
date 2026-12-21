@@ -164,12 +164,12 @@
       }
 
       /* captions */
-      const cap = (str, a, b, x = 590, y = 560, align = 'right') => rise(g, str, x, y, { font: FONTS.serif(92, 300), color: INK, k: seg(t, a, a + 0.7), out: seg(t, b, b + 0.4), align, stagger: 0.045 });
+      const cap = (str, a, b, x = 590, y = 560, align = 'right') => rise(g, str, x, y, { cap: true, font: FONTS.serif(92, 300), color: INK, k: seg(t, a, a + 0.7), out: seg(t, b, b + 0.4), align, stagger: 0.045 });
       cap('Press play.', 0.7, 2.25);
       cap('Drift off.', 2.9, 4.35);
       cap('Feel every beat.', 5.0, 6.45, 960, 300, 'center');
-      rise(g, 'Orbit', 920, 585, { font: FONTS.display(150, 800), color: INK, k: seg(t, 9.0, 9.7), out: seg(t, 11.05, 11.5), stagger: 0.08, track: -0.03 });
-      rise(g, 'Music that comes back around.', 926, 650, { font: FONTS.serif(40, 300), color: INK, k: seg(t, 9.25, 9.95), out: seg(t, 11.05, 11.5), stagger: 0.012 });
+      rise(g, 'Orbit', 920, 585, { cap: true, font: FONTS.display(150, 800), color: INK, k: seg(t, 9.0, 9.7), out: seg(t, 11.05, 11.5), stagger: 0.08, track: -0.03 });
+      rise(g, 'Music that comes back around.', 926, 650, { cap: true, font: FONTS.serif(40, 300), color: INK, k: seg(t, 9.25, 9.95), out: seg(t, 11.05, 11.5), stagger: 0.012 });
     }
   });
 })();

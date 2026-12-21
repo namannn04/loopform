@@ -210,12 +210,12 @@
       }
 
       /* captions */
-      const cap = (str, a, b) => rise(g, str, 560, 575, { font: FONTS.serif(92, 300), color: INK, k: seg(t, a, a + 0.7), out: seg(t, b, b + 0.4), align: 'right', stagger: 0.045 });
+      const cap = (str, a, b) => rise(g, str, 560, 575, { cap: true, font: FONTS.serif(92, 300), color: INK, k: seg(t, a, a + 0.7), out: seg(t, b, b + 0.4), align: 'right', stagger: 0.045 });
       cap('Stamped.', 1.3, 3.0);
       cap('Opened.', 3.4, 4.9);
       cap('Sent.', 7.9, 9.2);
-      rise(g, 'Postmark', 940, 590, { font: FONTS.display(128, 800), color: INK, k: seg(t, 9.75, 10.45), out: seg(t, 11.05, 11.5), stagger: 0.07, track: -0.03 });
-      rise(g, 'Invitations worth opening.', 946, 655, { font: FONTS.serif(40, 300), color: INK, k: seg(t, 10.0, 10.7), out: seg(t, 11.05, 11.5), stagger: 0.012 });
+      rise(g, 'Postmark', 940, 590, { cap: true, font: FONTS.display(128, 800), color: INK, k: seg(t, 9.75, 10.45), out: seg(t, 11.05, 11.5), stagger: 0.07, track: -0.03 });
+      rise(g, 'Invitations worth opening.', 946, 655, { cap: true, font: FONTS.serif(40, 300), color: INK, k: seg(t, 10.0, 10.7), out: seg(t, 11.05, 11.5), stagger: 0.012 });
     }
   });
 })();

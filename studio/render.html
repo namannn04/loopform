@@ -39,10 +39,10 @@
     // films with kind '2d' are stories (story.js); the rest are ray-marched (gl.js)
     const R0 = {
       resize(w, h) { GL.resize(w, h); S2.resize(w, h); },
-      render(film, t) {
+      render(film, t, clean = false) {
         const r = film.kind === '2d' ? S2 : GL, c = r === S2 ? cv2 : cv;
         if (c !== shown) { shown.hidden = true; c.hidden = false; shown = c; }
-        r.render(film, t);
+        r.render(film, t, clean);
       }
     };
     const jpeg = (q) => shown.toDataURL('image/jpeg', q).slice(23);
@@ -70,13 +70,13 @@
     window.R = {
       ready,
       meta() {
-        return Studio.films.map((f) => ({ id: f.id, title: f.title, cat: f.cat, dur: f.dur, accent: f.accent, desc: f.desc, tech: f.tech, bpm: f.sound.bpm, style: f.sound.style, poster: f.poster }));
+        return Studio.films.map((f) => ({ id: f.id, title: f.title, cat: f.cat, dur: f.dur, accent: f.accent, desc: f.desc, tech: f.tech, bpm: f.sound.bpm, style: f.sound.style, poster: f.poster, kind: f.kind || '3d' }));
       },
       size(w, h) { R0.resize(w, h); },
-      frames(id, start, count, fps, q = 0.95) {
+      frames(id, start, count, fps, q = 0.95, clean = false) {
         const film = Studio.byId(id);
         const out = [];
-        for (let i = start; i < start + count; i++) { R0.render(film, i / fps); out.push(jpeg(q)); }
+        for (let i = start; i < start + count; i++) { R0.render(film, i / fps, clean); out.push(jpeg(q)); }
         return out;
       },
       reelIds() { const ids = (window.SITE && SITE.reel) || []; const ok = ids.filter((id) => Studio.byId(id)); return ok.length ? ok : Studio.films.map((f) => f.id); },

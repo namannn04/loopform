@@ -13,6 +13,10 @@
      · the scene lives near the middle, type sits within ~60% of the width;
      · every story starts and ends on bare paper, so it loops cleanly.
 
+   Captions and end-card type are drawn with rise(…, { cap: true }). The studio also renders a
+   "clean plate" of every story without them (Story.clean = true), for places where the website
+   sets its own type over the film: the hero reel and the Featured rooms.
+
    A story:
      Story.add({
        id, title, dur, bg, accent, desc, tech, poster, sound,
@@ -85,8 +89,8 @@ window.Story = (function () {
    * Kinetic type: each letter rises out of a mask line with a little overshoot, staggered.
    * k runs 0 → 1 to bring the word in; out runs 0 → 1 to send it up and away.
    */
-  function rise(g, str, x, y, { font, color, k = 1, out = 0, stagger = 0.06, align = 'left', track = 0, lineH = 1.25 }) {
-    if (k <= 0 || out >= 1) return;
+  function rise(g, str, x, y, { font, color, k = 1, out = 0, stagger = 0.06, align = 'left', track = 0, lineH = 1.25, cap = false }) {
+    if (k <= 0 || out >= 1 || (cap && api.clean)) return;
     g.save();
     g.font = font; g.fillStyle = color; g.textBaseline = 'alphabetic';
     const size = parseFloat(/(\d+(\.\d+)?)px/.exec(font)[1]);
@@ -130,8 +134,9 @@ window.Story = (function () {
   class Renderer {
     constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); }
     resize(w, h) { this.cv.width = w; this.cv.height = h; }
-    render(film, t) {
+    render(film, t, clean = false) {
       const g = this.g, cv = this.cv;
+      api.clean = clean;
       if (!film._ready) { if (film.setup) film.setup(); film._ready = true; }
       t = ((t % film.dur) + film.dur) % film.dur;
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -150,5 +155,6 @@ window.Story = (function () {
     }
   }
 
-  return { W, H, add, Renderer, clamp, mix, seg, E, rng, hex, cmix, ramp, FONTS, circle, rrect, shadow, rise, text };
+  const api = { W, H, add, Renderer, clamp, mix, seg, E, rng, hex, cmix, ramp, FONTS, circle, rrect, shadow, rise, text, clean: false };
+  return api;
 })();
