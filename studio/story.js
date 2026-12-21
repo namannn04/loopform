@@ -21,7 +21,9 @@
      Story.add({
        id, title, dur, bg, accent, desc, tech, poster, sound,
        setup() { ... },            // optional, runs once (build geometry)
-       draw(g, t) { ... }          // g = 2D context on a 1920×1080 stage
+       draw(g, t) { ... },         // g = 2D context on a 1920×1080 stage
+       overlay(g, t) { ... },      // optional: drawn last, never motion-blurred (type, counters)
+       blur: { n, shutter }        // optional: motion blur, n exposures across `shutter` frames
      });
 ================================================================== */
 window.Story = (function () {
@@ -134,17 +136,40 @@ window.Story = (function () {
   class Renderer {
     constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); }
     resize(w, h) { this.cv.width = w; this.cv.height = h; }
-    render(film, t, clean = false) {
-      const g = this.g, cv = this.cv;
-      api.clean = clean;
-      if (!film._ready) { if (film.setup) film.setup(); film._ready = true; }
-      t = ((t % film.dur) + film.dur) % film.dur;
+    /** one clean exposure of the film at time t into context g */
+    expose(g, film, t) {
+      const cv = g.canvas;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       g.fillStyle = film.bg; g.fillRect(0, 0, cv.width, cv.height);
       g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
       g.lineCap = 'round'; g.lineJoin = 'round';
-      g.save(); film.draw(g, t); g.restore();
+      g.save(); film.draw(g, ((t % film.dur) + film.dur) % film.dur); g.restore();
+    }
+    render(film, t, clean = false) {
+      const g = this.g, cv = this.cv;
+      api.clean = clean;
+      if (!film._ready) { if (film.setup) film.setup(); film._ready = true; }
+      t = ((t % film.dur) + film.dur) % film.dur;
+      if (film.blur) {
+        // motion blur: average several exposures across the shutter (blur.shutter is in frames at 60 fps)
+        const { n = 5, shutter = 0.5 } = film.blur;
+        if (!this.off || this.off.width !== cv.width || this.off.height !== cv.height) {
+          this.off = document.createElement('canvas'); this.off.width = cv.width; this.off.height = cv.height;
+          this.og = this.off.getContext('2d', { alpha: false });
+        }
+        for (let k = 0; k < n; k++) {
+          this.expose(this.og, film, t + ((k + 0.5) / n - 0.5) * (shutter / 60));
+          g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';
+          g.globalAlpha = 1 / (k + 1); g.drawImage(this.off, 0, 0);
+        }
+        g.globalAlpha = 1;
+      } else this.expose(g, film, t);
+      // type and counters go on top, sharp, outside the motion blur
+      if (film.overlay) {
+        g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        g.save(); film.overlay(g, t); g.restore();
+      }
       // grain: a fixed tile, offset every frame, mixed in very lightly
       g.setTransform(1, 0, 0, 1, 0, 0);
       const tile = grainTile(), f = Math.round(t * 60);
