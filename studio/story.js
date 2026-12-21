@@ -1,0 +1,154 @@
+/* ==================================================================
+   studio/story.js: the 2D engine behind the "Stories" films.
+
+   The loop films (gl.js) are single sculptures on a studio floor.
+   Stories are short multi-scene films: three or four acts joined by
+   transitions, kinetic type, and an end card. They are drawn with
+   Canvas 2D on a fixed 1920×1080 stage, so they render fast and the
+   type stays razor sharp.
+
+   House rules, so every story sits on the website the same way:
+     · the edges of the frame are always the film's paper colour (bg),
+       because the site paints the page in it and melts the frame away;
+     · the scene lives near the middle, type sits within ~60% of the width;
+     · every story starts and ends on bare paper, so it loops cleanly.
+
+   A story:
+     Story.add({
+       id, title, dur, bg, accent, desc, tech, poster, sound,
+       setup() { ... },            // optional, runs once (build geometry)
+       draw(g, t) { ... }          // g = 2D context on a 1920×1080 stage
+     });
+================================================================== */
+window.Story = (function () {
+  'use strict';
+  const W = 1920, H = 1080;
+
+  /* ---------- maths ---------- */
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const mix = (a, b, k) => a + (b - a) * k;
+  /** progress of t through [a, b], clamped to 0..1 */
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const E = {
+    io: (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; },
+    io5: (x) => { x = clamp(x); return x < 0.5 ? 16 * Math.pow(x, 5) : 1 - Math.pow(-2 * x + 2, 5) / 2; },
+    out: (x) => 1 - Math.pow(1 - clamp(x), 3),
+    out5: (x) => 1 - Math.pow(1 - clamp(x), 5),
+    in: (x) => Math.pow(clamp(x), 3),
+    back: (x, s = 1.70158) => { x = clamp(x) - 1; return 1 + (s + 1) * x * x * x + s * x * x; },
+    /** damped spring from 0 to 1; x in seconds since release */
+    spring: (x, k = 16, d = 7) => (x <= 0 ? 0 : 1 - Math.exp(-d * x) * Math.cos(k * x)),
+    /** 0 → 1 → 0 bump */
+    bump: (x) => Math.sin(Math.PI * clamp(x))
+  };
+  /** deterministic random numbers (mulberry32) */
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  /** mix two hex colours, returns an rgb() string */
+  function cmix(a, b, k) {
+    const p = hex(a), q = hex(b); k = clamp(k);
+    return `rgb(${Math.round(mix(p[0], q[0], k))},${Math.round(mix(p[1], q[1], k))},${Math.round(mix(p[2], q[2], k))})`;
+  }
+  /** pick along a list of colours, k in 0..1 */
+  function ramp(list, k) {
+    k = clamp(k) * (list.length - 1);
+    const i = Math.min(list.length - 2, Math.floor(k));
+    return cmix(list[i], list[i + 1], k - i);
+  }
+
+  /* ---------- drawing helpers ---------- */
+  const FONTS = {
+    display: (px, w = 800) => `${w} ${px}px Unbounded`,
+    sans: (px, w = 700) => `${w} ${px}px Manrope`,
+    serif: (px, w = 400) => `italic ${w} ${px}px Fraunces`,
+    serifUp: (px, w = 500) => `${w} ${px}px Fraunces`,
+    mono: (px, w = 500) => `${w} ${px}px "IBM Plex Mono"`
+  };
+  function circle(g, x, y, r, fill) { if (r <= 0) return; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); }
+  function rrect(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  /** a soft contact shadow (an ellipse with a blurred edge) */
+  function shadow(g, x, y, rx, ry, a = 0.18, col = '0,0,0') {
+    if (rx <= 0 || a <= 0) return;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rx);
+    gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(0.6, `rgba(${col},${a * 0.45})`); gr.addColorStop(1, `rgba(${col},0)`);
+    g.save(); g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y);
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, rx, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+
+  /**
+   * Kinetic type: each letter rises out of a mask line with a little overshoot, staggered.
+   * k runs 0 → 1 to bring the word in; out runs 0 → 1 to send it up and away.
+   */
+  function rise(g, str, x, y, { font, color, k = 1, out = 0, stagger = 0.06, align = 'left', track = 0, lineH = 1.25 }) {
+    if (k <= 0 || out >= 1) return;
+    g.save();
+    g.font = font; g.fillStyle = color; g.textBaseline = 'alphabetic';
+    const size = parseFloat(/(\d+(\.\d+)?)px/.exec(font)[1]);
+    const chars = [...str];
+    const widths = chars.map((c) => g.measureText(c).width + track * size);
+    const total = widths.reduce((a, b) => a + b, 0) - track * size;
+    let cx = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
+    g.beginPath(); g.rect(cx - size, y - size * lineH, total + size * 2, size * (lineH + 0.38)); g.clip();
+    const n = chars.length, span = 1 + stagger * (n - 1);
+    chars.forEach((c, i) => {
+      const a = clamp(k * span - i * stagger), b = clamp(out * span - i * stagger);
+      const dy = (1 - E.back(a, 1.2)) * size * 1.1 - E.in(b) * size * 1.2;
+      g.fillText(c, cx, y + dy);
+      cx += widths[i];
+    });
+    g.restore();
+  }
+  /** plain text with alpha */
+  function text(g, str, x, y, font, color, align = 'left', alpha = 1, track = 0) {
+    if (alpha <= 0) return;
+    g.save(); g.globalAlpha = alpha; g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic';
+    if (track) g.letterSpacing = track + 'px';
+    g.fillText(str, x, y); g.restore();
+  }
+
+  /* ---------- paper grain (fixed noise tile, shifted every frame) ---------- */
+  let grain = null;
+  function grainTile() {
+    if (grain) return grain;
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const x = c.getContext('2d'), img = x.createImageData(256, 256), r = rng(7);
+    for (let i = 0; i < 256 * 256; i++) { const v = 128 + (r() + r() - 1) * 90; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+    x.putImageData(img, 0, 0);
+    return (grain = c);
+  }
+
+  /* ---------- registration and rendering ---------- */
+  function add(f) {
+    Studio.add(Object.assign({ cat: 'Stories', kind: '2d', accent: '#ff6a4d', dur: 12 }, f));
+  }
+  class Renderer {
+    constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); }
+    resize(w, h) { this.cv.width = w; this.cv.height = h; }
+    render(film, t) {
+      const g = this.g, cv = this.cv;
+      if (!film._ready) { if (film.setup) film.setup(); film._ready = true; }
+      t = ((t % film.dur) + film.dur) % film.dur;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      g.fillStyle = film.bg; g.fillRect(0, 0, cv.width, cv.height);
+      g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.save(); film.draw(g, t); g.restore();
+      // grain: a fixed tile, offset every frame, mixed in very lightly
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      const tile = grainTile(), f = Math.round(t * 60);
+      g.globalAlpha = 0.045; g.globalCompositeOperation = 'overlay';
+      g.fillStyle = g.createPattern(tile, 'repeat');
+      g.save(); g.translate(-((f * 97) % 256), -((f * 61) % 256)); g.fillRect(0, 0, cv.width + 256, cv.height + 256); g.restore();
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  return { W, H, add, Renderer, clamp, mix, seg, E, rng, hex, cmix, ramp, FONTS, circle, rrect, shadow, rise, text };
+})();
