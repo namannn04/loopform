@@ -23,6 +23,7 @@
   <script src="audio.js"></script>
   <!-- stories first: they lead the library -->
   <script src="story.js"></script>
+  <script src="stories/08-hello.js"></script>
   <script src="stories/06-frame.js"></script>
   <script src="stories/05-liftoff.js"></script>
   <script src="stories/03-orbit.js"></script>
@@ -43,10 +44,10 @@
     // films with kind '2d' are stories (story.js); the rest are ray-marched (gl.js)
     const R0 = {
       resize(w, h) { GL.resize(w, h); S2.resize(w, h); },
-      render(film, t, clean = false) {
+      render(film, t, clean = false, vertical = false) {
         const r = film.kind === '2d' ? S2 : GL, c = r === S2 ? cv2 : cv;
         if (c !== shown) { shown.hidden = true; c.hidden = false; shown = c; }
-        r.render(film, t, clean);
+        r.render(film, t, clean, vertical);
       }
     };
     const jpeg = (q) => shown.toDataURL('image/jpeg', q).slice(23);
@@ -74,17 +75,17 @@
     window.R = {
       ready,
       meta() {
-        return Studio.films.map((f) => ({ id: f.id, title: f.title, cat: f.cat, dur: f.dur, accent: f.accent, desc: f.desc, tech: f.tech, bpm: f.sound.bpm, style: f.sound.style, poster: f.poster, kind: f.kind || '3d' }));
+        return Studio.films.map((f) => ({ id: f.id, title: f.title, cat: f.cat, dur: f.dur, accent: f.accent, desc: f.desc, tech: f.tech, bpm: f.sound.bpm, style: f.sound.style, poster: f.poster, kind: f.kind || '3d', reel: !!f.reel }));
       },
       size(w, h) { R0.resize(w, h); },
-      frames(id, start, count, fps, q = 0.95, clean = false) {
+      frames(id, start, count, fps, q = 0.95, clean = false, vertical = false) {
         const film = Studio.byId(id);
         const out = [];
-        for (let i = start; i < start + count; i++) { R0.render(film, i / fps, clean); out.push(jpeg(q)); }
+        for (let i = start; i < start + count; i++) { R0.render(film, i / fps, clean, vertical); out.push(jpeg(q)); }
         return out;
       },
       reelIds() { const ids = (window.SITE && SITE.reel) || []; const ok = ids.filter((id) => Studio.byId(id)); return ok.length ? ok : Studio.films.map((f) => f.id); },
-      still(id, t, q = 0.9) { R0.render(Studio.byId(id), t); return jpeg(q); },
+      still(id, t, q = 0.9, vertical = false) { R0.render(Studio.byId(id), t, false, vertical); return jpeg(q); },
       async wav(id) { return wavBase64(await Sound.renderLoop(Studio.byId(id))); }
     };
 
