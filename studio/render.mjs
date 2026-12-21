@@ -16,6 +16,7 @@
      node studio/render.mjs                 # everything
      node studio/render.mjs twist gyro      # only these films (+ catalog)
      node studio/render.mjs --reel          # only rebuild the showreel and catalog
+     node studio/render.mjs --posters       # only re-cut the posters from the masters (+ reel, catalog)
      node studio/render.mjs --skip-existing # resume
    Env: FFMPEG=/path/to/ffmpeg  CHROME=/path/to/chrome  WORKERS=3
 ================================================================== */
@@ -31,7 +32,8 @@ const WORKERS = Math.max(1, +(process.env.WORKERS || 3));
 const FPS = 60, BATCH = 6, REEL_SEG = 2.2, REEL_FADE = 0.35;
 const args = process.argv.slice(2);
 const only = args.filter((a) => !a.startsWith('--'));
-const reelOnly = args.includes('--reel');
+const postersOnly = args.includes('--posters');
+const reelOnly = args.includes('--reel') || postersOnly;
 const skipExisting = args.includes('--skip-existing');
 
 const P = (...p) => join(ROOT, ...p);
@@ -41,6 +43,14 @@ const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => se
 const mb = (f) => (statSync(f).size / 1048576).toFixed(2) + ' MB';
 const COLOR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 const TOTV = 'scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p';
+// stills are cut from BT.709 limited-range video; a JPEG is BT.601 full-range, so convert both, or posters come out dark
+const JPEG = 'in_range=tv:in_color_matrix=bt709:out_range=pc:out_color_matrix=bt601';
+
+/** Cut the poster still of film `m` from its master. */
+function poster(m) {
+  const pt = Math.min(m.dur - 0.05, m.poster != null ? m.poster : m.dur * 0.5);
+  return run(FFMPEG, ['-y', '-loglevel', 'error', '-ss', String(pt), '-i', P('media/clips', m.id + '.mp4'), '-frames:v', '1', '-vf', `scale=1280:720:flags=lanczos:${JPEG},format=yuvj420p`, '-q:v', '3', P('media/posters', m.id + '.jpg')]);
+}
 
 function run(cmd, argv, opts = {}) {
   return new Promise((res, rej) => {
@@ -136,9 +146,8 @@ async function renderFilm(page, m) {
   ff.stdin.end();
   await done;
   renameSync(part, out);
-  await run(FFMPEG, ['-y', '-loglevel', 'error', '-i', out, '-an', '-vf', 'fps=30,scale=960:540:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', P('media/previews', m.id + '.mp4')]);
-  const pt = Math.min(m.dur - 0.05, m.poster != null ? m.poster : m.dur * 0.5);
-  await run(FFMPEG, ['-y', '-loglevel', 'error', '-ss', String(pt), '-i', out, '-frames:v', '1', '-vf', 'scale=1280:720:flags=lanczos', '-q:v', '3', P('media/posters', m.id + '.jpg')]);
+  await run(FFMPEG, ['-y', '-loglevel', 'error', '-i', out, '-an', '-vf', 'fps=30,scale=960:540:flags=lanczos', ...COLOR, '-c:v', 'libx264', '-preset', 'slow', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', P('media/previews', m.id + '.mp4')]);
+  await poster(m);
   rmSync(wav, { force: true });
   status.delete(m.id);
   console.log(`\r  ✓ ${m.id.padEnd(10)} ${mb(out)} master · ${mb(P('media/previews', m.id + '.mp4'))} preview · ${((Date.now() - t0) / 1000).toFixed(0)}s`.padEnd(110));
@@ -161,7 +170,7 @@ async function renderReel(meta, ids) {
   }
   const out = P('media/reel.mp4');
   await run(FFMPEG, ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', chains.join(';'), '-map', `[${last}]`, ...COLOR, '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-an', '-movflags', '+faststart', out]);
-  await run(FFMPEG, ['-y', '-loglevel', 'error', '-ss', '0.8', '-i', out, '-frames:v', '1', '-q:v', '4', P('media/reel.jpg')]);
+  await run(FFMPEG, ['-y', '-loglevel', 'error', '-ss', '0.8', '-i', out, '-frames:v', '1', '-vf', `scale=${JPEG},format=yuvj420p`, '-q:v', '4', P('media/reel.jpg')]);
   const step = REEL_SEG - REEL_FADE;
   const dur = films.length * REEL_SEG - (films.length - 1) * REEL_FADE;
   console.log(`  ✓ reel       ${mb(out)} · ${films.length} chapters · ${dur.toFixed(1)}s`);
@@ -207,6 +216,10 @@ if (!reelOnly) {
   pages.forEach((p) => p !== first && p.close());
 }
 first.close();
+if (postersOnly) {
+  for (const m of meta) if (existsSync(P('media/clips', m.id + '.mp4'))) await poster(m);
+  console.log(`  ✓ posters    ${meta.length} re-cut`);
+}
 const reel = await renderReel(meta, reelIds);
 await writeCatalog(meta, reel);
 rmSync(P('studio/.cache'), { recursive: true, force: true });
