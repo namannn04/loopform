@@ -171,7 +171,7 @@
   }
 
   add({
-    id: PT.id || 'portrait', title: PT.title || 'Portrait', dur: 13.5, bg: BG, accent: CORAL, poster: 8.6, reel: true,
+    id: PT.id || 'portrait', title: PT.title || 'Portrait', dur: 13.5, bg: BG, accent: CORAL, poster: 8.6, reel: true, crf: 26,
     desc: PT.desc || 'A photo broken into thousands of particles with depth. They swirl in and turn, a scan line passes, the real photo comes through and the name stands behind it. Then it all blows apart.',
     tech: 'Code art · photo to point cloud · background cut-out · fake relief depth · scan reveal · 13.5 s, also 9:16',
     sound: { bpm: 96, root: 50, scale: 'minor', style: 'pulse', hits: [
