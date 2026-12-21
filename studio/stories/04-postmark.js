@@ -1,4 +1,5 @@
-/* Postmark: an envelope is stamped, opened, read, and folded into a paper plane, for an invitations app. */
+/* Postmark: an envelope is stamped, opened, read, and folded into a paper plane that lands back in its postmark.
+   Shot like stop motion on paper: poses held for two frames and nudged by hand. */
 (function () {
   const { add, seg, E, rng, cmix, mix, clamp, FONTS, circle, rise, rrect, shadow } = Story;
 
@@ -93,7 +94,7 @@
     if (fold > 0) { g.save(); g.globalAlpha = fold; polygon(g, [pts[0], pts[2], pts[3]]); g.fillStyle = '#ffd3df'; g.fill(); g.restore(); }
   }
   // the flight: a loop, then a glide to the logo position
-  const PATH = [[960, 540], [1240, 470], [1330, 300], [1170, 190], [1010, 300], [1080, 470], [1300, 560], [1180, 700], [900, 650], [740, 545]];
+  const PATH = [[960, 540], [1240, 470], [1330, 300], [1170, 190], [1010, 300], [1080, 470], [1300, 560], [1180, 700], [1010, 680], [960, 545]];
   function along(s) {
     const n = PATH.length - 1, f = clamp(s) * n, i = Math.min(n - 1, Math.floor(f)), u = f - i;
     const p = (k) => PATH[Math.max(0, Math.min(n, k))];
@@ -104,8 +105,9 @@
 
   add({
     id: 'postmark', title: 'Postmark', dur: 12, bg: BG, accent: PINK, poster: 6.2,
-    desc: 'An envelope slides in and gets stamped, flips, opens, and hands over a card that unfolds into an invitation. Then the card folds itself into a paper plane, loops the loop and lands as the logo.',
-    tech: 'Paper flips and folds · polygon morph · spline flight with a trail · confetti physics · 12 s spot',
+    desc: 'An envelope slides in and gets stamped, flips, opens, and hands over a card that unfolds into an invitation. Then the card folds itself into a paper plane, loops the loop and lands back inside a postmark.',
+    tech: 'Stop motion on twos, nudged by hand · paper texture · handwritten notes · paper folds · polygon morph · spline flight · 12 s',
+    stop: { fps: 30, jitter: 1.6 }, paper: 0.5,
     sound: { bpm: 110, root: 60, scale: 'major', style: 'marimba', hits: [
       [0.35, 'whoosh', 0.5, 0], [1.25, 'thock', 1.0, 0], [1.9, 'whoosh', 0.5, 1], [2.7, 'squish', 0.4], [3.5, 'whoosh', 0.5, 0],
       [5.2, 'clack', 0.6, 2], [5.62, 'pop', 0.9, 2], [5.7, 'chime', 0.8, 2], [7.2, 'clack', 0.5, 1], [7.85, 'whoosh', 0.8, 0], [8.7, 'whoosh', 0.5, 1],
@@ -187,7 +189,7 @@
         const [px, py] = along(s);
         const [qx, qy] = along(s + 0.004);
         const heading = fl > 0 && fl < 1 ? Math.atan2(qy - py, qx - px) : 0;
-        const size = mix(1, 0.62, E.io(seg(t, 9.2, 9.7))) * (1 - E.in(seg(t, 11.2, 11.65)));
+        const size = mix(1, 0.55, E.io(seg(t, 9.2, 9.7))) * (1 - E.in(seg(t, 11.2, 11.65)));
         // trail
         if (fl > 0) {
           g.save(); g.setLineDash([4, 14]); g.lineWidth = 4; g.strokeStyle = `rgba(34,34,58,${0.35 * (1 - seg(t, 9.6, 10.4))})`;
@@ -200,22 +202,27 @@
         plane(g, pts, morph, cmix(PINK, PAPER, morph));
         g.restore();
       }
-      // the logo ring stamps around the plane
-      const ring = E.io(seg(t, 9.45, 10.0)) * (1 - E.in(seg(t, 11.2, 11.65)));
-      if (ring > 0) {
-        g.save(); g.translate(740, 545); g.rotate(-Math.PI / 2);
+      // a postmark is stamped around the landed plane: a dated ring and the wavy cancel lines
+      const ink = seg(t, 9.55, 9.62) * (1 - E.in(seg(t, 11.2, 11.65)));
+      if (ink > 0) {
+        g.save(); g.globalAlpha = 0.88 * ink; g.translate(960, 545); g.rotate(-0.12);
         g.lineWidth = 7; g.strokeStyle = POST; g.setLineDash([]);
-        g.beginPath(); g.arc(0, 0, 150 * (0.85 + 0.15 * ring), 0, Math.PI * 2 * ring); g.stroke();
+        g.beginPath(); g.arc(0, 0, 168, 0, Math.PI * 2); g.stroke();
+        g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 150, 0, Math.PI * 2); g.stroke();
+        g.font = FONTS.mono(20, 500); g.fillStyle = POST; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const ring = 'SENT WITH LOVE \u00b7 21 DEC 2026 \u00b7 ';
+        [...ring].forEach((ch, i) => { g.save(); g.rotate((i / ring.length) * Math.PI * 2); g.translate(0, -132); g.fillText(ch, 0, 0); g.restore(); });
+        g.lineWidth = 5;
+        for (let k = 0; k < 4; k++) { g.beginPath(); for (let x = 200; x <= 520; x += 6) g.lineTo(x, -48 + k * 32 + Math.sin(x * 0.05) * 9); g.stroke(); }
         g.restore();
       }
 
       /* captions */
-      const cap = (str, a, b) => rise(g, str, 560, 575, { cap: true, font: FONTS.serif(92, 300), color: INK, k: seg(t, a, a + 0.7), out: seg(t, b, b + 0.4), align: 'right', stagger: 0.045 });
-      cap('Stamped.', 1.3, 3.0);
-      cap('Opened.', 3.4, 4.9);
-      cap('Sent.', 7.9, 9.2);
-      rise(g, 'Postmark', 940, 590, { cap: true, font: FONTS.display(128, 800), color: INK, k: seg(t, 9.75, 10.45), out: seg(t, 11.05, 11.5), stagger: 0.07, track: -0.03 });
-      rise(g, 'Invitations worth opening.', 946, 655, { cap: true, font: FONTS.serif(40, 300), color: INK, k: seg(t, 10.0, 10.7), out: seg(t, 11.05, 11.5), stagger: 0.012 });
+      const note = (str, x, y, rot, a, b) => { g.save(); g.translate(x, y); g.rotate(rot); rise(g, str, 0, 0, { cap: true, font: FONTS.hand(84, 600), color: POST, k: seg(t, a, a + 0.6), out: seg(t, b, b + 0.35), align: 'center', stagger: 0.05 }); g.restore(); };
+      note('stamped!', 560, 470, -0.08, 1.35, 3.0);
+      note('for you', 560, 600, 0.06, 3.45, 4.9);
+      note('see you there', 1520, 300, -0.05, 6.0, 7.1);
+      note('sent \u2192', 640, 330, -0.1, 8.0, 9.4);
     }
   });
 })();
