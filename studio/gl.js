@@ -209,11 +209,11 @@ vec3 studioEnv(vec3 rd){
 // one bounce: march the mirrored ray and shade what it meets simply
 vec3 reflectRay(vec3 p, vec3 rd){
   float t = .02;
-  for (int i = 0; i < 72; i++) {
+  for (int i = 0; i < 40; i++) {
     vec2 h = world(p + rd * t);
-    if (h.x < .001 * (1. + t)) {
+    if (h.x < .002 * (1. + t)) {
       vec3 q = p + rd * t;
-      if (h.y < .5) { float sh = softShadow(q + vec3(0, .004, 0), KEY); return uBg * mix(.5, .95, sh); }
+      if (h.y < .5) return uBg * .85;   // the floor, seen in a reflection (no shadow ray: too costly for what it adds)
       vec3 n = calcNormal(q, t);
       float r2 = .5, s2 = .3, m0 = gMetal, c0 = gCoat;
       gMetal = 0.;
@@ -223,8 +223,8 @@ vec3 reflectRay(vec3 p, vec3 rd){
       vec3 lit = a * (KEY_COL * dif + mix(uBg * .75, SKY_COL, .5 + .5 * n.y) * .45);
       return mix(lit, a * studioEnv(reflect(rd, n)), mm);
     }
-    t += h.x;
-    if (t > 14.) break;
+    t += h.x * 1.1;
+    if (t > 7.) break;
   }
   return studioEnv(rd);
 }
