@@ -7,15 +7,15 @@
 window.SITE = {
   brand: 'LOOPFORM',                 // studio / your name (keep it short, ~4–10 chars)
   tagline: 'Motion studio',
-  handle: '@loopform.studio',
+  handle: '@namannn04',
   status: 'Booking projects for 2026',
-  email: 'hello@yourdomain.com',
+  contact: 'namandadhich.in',        // an email (opens mail) or a website (opens the site)
   location: 'Remote · Worldwide',
   socials: [
-    { label: 'GitHub',    url: 'https://github.com/' },
-    { label: 'Instagram', url: 'https://instagram.com/' },
-    { label: 'X',         url: 'https://x.com/' },
-    { label: 'LinkedIn',  url: 'https://linkedin.com/' }
+    { label: 'GitHub',    url: 'https://github.com/namannn04' },
+    { label: 'Instagram', url: 'https://instagram.com/namannn04' },
+    { label: 'X',         url: 'https://x.com/namannn04' },
+    { label: 'LinkedIn',  url: 'https://linkedin.com/in/namannn04' }
   ],
   // The hero showreel is cut from these films, in order (re-render after changing).
   reel: ['twist', 'cradle', 'bloom', 'keys', 'cubes', 'spiral', 'pods', 'tumble', 'weave', 'mark', 'pins', 'conveyor', 'gyro', 'emboss'],
