@@ -12,14 +12,18 @@
   const BG = '#07080c', WHITE = '#f3eee6', DIM = '#6b7080', CORAL = '#ff5a4a', PINK = '#ff7eb6';
   const GW = 190;                                   // sampling grid width (height follows the photo)
   const LAYOUT = {
-    land: { cx: 1180, cy: 560, h: 900, name: { x: 960, y: 560, size: 300 }, hud: { x: 120, y: 150 }, tag: { x: 120, y: 900 } },
-    vert: { cx: 540, cy: 900, h: 1180, name: { x: 540, y: 760, size: 210 }, hud: { x: 70, y: 150 }, tag: { x: 70, y: 1660 } }
+    land: Object.assign({ cx: 1180, cy: 560, h: 900, name: { x: 960, y: 560, size: 300 }, hud: { x: 120, y: 150 }, tag: { x: 120, y: 900 } }, (PT.layout || {}).land),
+    vert: Object.assign({ cx: 540, cy: 900, h: 1180, name: { x: 540, y: 760, size: 210 }, hud: { x: 70, y: 150 }, tag: { x: 70, y: 1660 } }, (PT.layout || {}).vert)
   };
 
   const img = new Image();
   let ready = false, pts = [], gridH = 0, aspect = 1, silhouette = null, photo = null, cutout = true;
   img.onload = () => { ready = true; };
   img.src = PT.src;
+  // an exact silhouette, if the subject comes with one (white = subject); otherwise the background is guessed
+  const maskImg = PT.mask ? new Image() : null;
+  if (maskImg) { maskImg.src = PT.mask; Story.pending.push(maskImg.decode().catch(() => {})); }
+  const maskData = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(maskImg, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
   // the renderer waits for the photo before drawing frames
   Story.pending.push(img.decode().catch(() => {}));
 
@@ -35,9 +39,11 @@
     for (let j = 0; j < gridH; j++) border.push(j * GW, j * GW + GW - 1);
     const med = [0, 1, 2].map((k) => border.map((q) => d[q * 4 + k]).sort((a, b) => a - b)[border.length >> 1]);
     const mask = new Uint8Array(GW * gridH);
+    const md0 = maskImg ? maskData(GW, gridH) : null;
     for (let q = 0; q < GW * gridH; q++) {
+      if (md0) { mask[q] = md0[q * 4] > 127 ? 1 : 0; continue; }
       const dist = Math.hypot(d[q * 4] - med[0], d[q * 4 + 1] - med[1], d[q * 4 + 2] - med[2]);
-      mask[q] = dist > 38 ? 1 : 0;
+      mask[q] = dist > (PT.threshold || 38) ? 1 : 0;
     }
     // keep the largest blob roughly: drop isolated pixels
     const keep = (q) => mask[q] && (mask[q - 1] + mask[q + 1] + mask[q - GW] + mask[q + GW] >= 2);
@@ -60,8 +66,9 @@
     const mx = mc.getContext('2d'); mx.drawImage(img, 0, 0, MW, MH);
     const md = mx.getImageData(0, 0, MW, MH);
     let inside = 0;
+    const mm = maskImg ? maskData(MW, MH) : null;
     for (let q = 0; q < MW * MH; q++) {
-      const o = q * 4, on = Math.hypot(md.data[o] - med[0], md.data[o + 1] - med[1], md.data[o + 2] - med[2]) > 38;
+      const o = q * 4, on = mm ? mm[o] > 127 : Math.hypot(md.data[o] - med[0], md.data[o + 1] - med[1], md.data[o + 2] - med[2]) > (PT.threshold || 38);
       md.data[o + 3] = on ? 255 : 0; inside += on;
     }
     // a busy background defeats the cut-out: then use the whole photo
@@ -164,8 +171,8 @@
   }
 
   add({
-    id: 'portrait', title: 'Portrait', dur: 13.5, bg: BG, accent: CORAL, poster: 8.6, reel: true,
-    desc: 'A photo broken into thousands of particles with depth. They swirl in and turn, a scan line passes, the real photo comes through and the name stands behind it. Then it all blows apart.',
+    id: PT.id || 'portrait', title: PT.title || 'Portrait', dur: 13.5, bg: BG, accent: CORAL, poster: 8.6, reel: true,
+    desc: PT.desc || 'A photo broken into thousands of particles with depth. They swirl in and turn, a scan line passes, the real photo comes through and the name stands behind it. Then it all blows apart.',
     tech: 'Code art · photo to point cloud · background cut-out · fake relief depth · scan reveal · 13.5 s, also 9:16',
     sound: { bpm: 96, root: 50, scale: 'minor', style: 'pulse', hits: [
       [0.5, 'whoosh', 0.7, 0], [1.9, 'chime', 0.6, 0], [2.3, 'boom', 0.5], [3.6, 'whoosh', 0.6, 1], [5.6, 'tick', 0.8],
