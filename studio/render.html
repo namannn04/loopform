@@ -5,16 +5,18 @@
   <title>LOOPFORM studio renderer</title>
   <!-- Not part of the website. Opened by studio/render.mjs in headless Chrome to draw frames,
        and usable by hand: open it through a local server and add ?film=<id> to scrub a film. -->
-  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Manrope:wght@800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..900&family=Manrope:wght@400..800&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     body { margin: 0; background: #111; color: #ddd; font: 13px/1.4 system-ui, sans-serif; }
     canvas { display: block; width: min(100vw, 1280px); height: auto; }
+    canvas[hidden] { display: none; }
     .bar { display: flex; gap: 12px; align-items: center; padding: 10px; }
     input[type=range] { flex: 1; }
   </style>
 </head>
 <body>
   <canvas id="cv" width="1920" height="1080"></canvas>
+  <canvas id="cv2" width="1920" height="1080" hidden></canvas>
   <div class="bar" id="bar" hidden><select id="pick"></select><button id="play">Play</button><input id="scrub" type="range" min="0" max="1" step="0.0001" value="0"><span id="time"></span></div>
   <script src="../js/config.js"></script>
   <script src="gl.js"></script>
@@ -23,11 +25,24 @@
   <script src="films/02-mechanics.js"></script>
   <script src="films/03-product.js"></script>
   <script src="films/04-brand.js"></script>
+  <script src="story.js"></script>
+  <script src="stories/01-almanac.js"></script>
   <script>
   (function () {
     const cv = document.getElementById('cv');
-    const R0 = new Studio.Renderer(cv);
-    const jpeg = (q) => cv.toDataURL('image/jpeg', q).slice(23);
+    const cv2 = document.getElementById('cv2');
+    const GL = new Studio.Renderer(cv), S2 = new Story.Renderer(cv2);
+    let shown = cv;
+    // films with kind '2d' are stories (story.js); the rest are ray-marched (gl.js)
+    const R0 = {
+      resize(w, h) { GL.resize(w, h); S2.resize(w, h); },
+      render(film, t) {
+        const r = film.kind === '2d' ? S2 : GL, c = r === S2 ? cv2 : cv;
+        if (c !== shown) { shown.hidden = true; c.hidden = false; shown = c; }
+        r.render(film, t);
+      }
+    };
+    const jpeg = (q) => shown.toDataURL('image/jpeg', q).slice(23);
 
     function wavBase64(buf) {
       const ch = buf.numberOfChannels, n = buf.length, sr = buf.sampleRate;
@@ -46,7 +61,7 @@
       return btoa(bin);
     }
 
-    const fonts = ['900 64px Unbounded', '800 64px Unbounded', '800 64px Manrope'];
+    const fonts = ['900 64px Unbounded', '800 64px Unbounded', '400 64px Unbounded', '800 64px Manrope', '600 64px Manrope', 'italic 400 64px Fraunces', 'italic 300 64px Fraunces', '500 64px Fraunces', '500 64px "IBM Plex Mono"'];
     const ready = Promise.all(fonts.map((f) => document.fonts.load(f))).then(() => document.fonts.ready);
 
     window.R = {
