@@ -89,6 +89,8 @@
       },
       reelIds() { const ids = (window.SITE && SITE.reel) || []; const ok = ids.filter((id) => Studio.byId(id)); return ok.length ? ok : Studio.films.map((f) => f.id); },
       still(id, t, q = 0.9, vertical = false) { R0.render(Studio.byId(id), t, false, vertical); return jpeg(q); },
+      // a silhouette of a ray-marched film's objects at time t (for cut-outs)
+      mask(id, t) { GL.maskPass = true; try { R0.render(Studio.byId(id), t); return shown.toDataURL('image/png').slice(22); } finally { GL.maskPass = false; } },
       async wav(id) { return wavBase64(await Sound.renderLoop(Studio.byId(id))); }
     };
 

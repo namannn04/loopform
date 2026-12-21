@@ -65,6 +65,7 @@ uniform vec4 uA[64];
 uniform sampler2D uTxt;
 uniform vec4 uTxtBox;
 uniform vec4 uLook;      // x focus (unused here), y dof, z handheld shake, w floor gloss
+uniform float uMaskPass; // 1: draw a silhouette (white = the film's objects, black = floor and backdrop)
 out vec4 fragColor;
 float gMetal = 0., gCoat = 0.;   // set by a film's albedo(): metal / clear-coat reflections
 #define PI 3.14159265359
@@ -251,6 +252,7 @@ void main(){
     if (t > 60.) break;
   }
   gShading = 1.;
+  if (uMaskPass > .5) { fragColor = vec4(vec3(id > .5 ? 1. : 0.), 1.); return; }
   vec3 bgc = backdrop(rd);
   vec3 col = bgc;
   if (id > -.5) {
@@ -488,6 +490,7 @@ void main(){
       if (U.uTxtBox) { const s = film._sdf; gl.uniform4f(U.uTxtBox, s ? s.halfW : 1, s ? s.halfH : 1, s ? s.unit : 1, 0); }
       const lk = film.look || {};
       if (U.uLook) gl.uniform4f(U.uLook, lk.focus || 0, lk.dof || 0, lk.shake || 0, lk.gloss || 0);
+      if (U.uMaskPass) gl.uniform1f(U.uMaskPass, this.maskPass ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       // post
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
