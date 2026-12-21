@@ -1,6 +1,6 @@
-/* Frame: one unbroken zoom through pictures inside pictures, for a camera app.
-   A city at dusk → a lit window → a living room → the picture on its wall → the moon in that picture,
-   and the moon becomes the lens of the logo. */
+/* Frame: one unbroken zoom through pictures inside pictures.
+   A city at dusk → a lit window → a living room → the picture on its wall → the moon in that picture.
+   The moon becomes the lens of a camera, which takes a picture: an instant print of the city we started in. */
 (function () {
   const { add, seg, E, rng, cmix, mix, clamp, FONTS, circle, rise, rrect, shadow } = Story;
 
@@ -180,18 +180,19 @@
 
   add({
     id: 'frame', title: 'Frame', dur: 12, bg: BG, accent: CORAL, poster: 4.0,
-    desc: 'One unbroken zoom: a city at dusk, a lit window, a living room with a sleeping cat, the picture on its wall, and the moon in that picture. Then the moon turns into the lens of a camera app.',
-    tech: 'Infinite zoom through nested scenes · fixed-point camera · zoom blur · 12 s spot',
+    desc: 'One unbroken zoom: a city at dusk, a lit window, a living room with a sleeping cat, the picture on its wall, and the moon in that picture. The moon becomes the lens of a camera; it flashes, and an instant print of the city slides out.',
+    tech: 'Infinite zoom through nested scenes · fixed-point camera · zoom blur · handwritten notes · paper texture · 12 s',
+    paper: 0.35,
     blur: { n: 5, shutter: 0.7 },
     sound: { bpm: 90, root: 57, scale: 'major', style: 'lofi', hits: [
       [0.2, 'pop', 0.6, 0], [1.85, 'whoosh', 0.8, 0], [3.0, 'chime', 0.7, 0], [4.65, 'whoosh', 0.8, 0], [5.8, 'chime', 0.7, 1],
-      [7.3, 'whoosh', 0.8, 0], [8.45, 'chime', 0.8, 2], [9.05, 'thock', 0.7, 1], [9.35, 'clack', 0.8, 0], [9.5, 'chime', 0.9, 3], [11.15, 'whoosh', 0.5, 1]] },
+      [7.3, 'whoosh', 0.8, 0], [8.45, 'chime', 0.8, 2], [9.05, 'thock', 0.7, 1], [9.85, 'clack', 1.0, 0], [9.9, 'key', 0.6, 1], [10.05, 'whoosh', 0.4, 1], [10.9, 'chime', 0.6, 3]] },
     setup,
     draw(g, t) {
       const open = E.spring(t - 0.08, 11, 6.5);
       const cam = E.io5(seg(t, END, END + 0.75));            // the view becomes the camera body
       const gone = E.in(seg(t, 11.2, 11.65));
-      const CX = 730, CY = 540, BW = 400, BH = 270;
+      const CX = 960, CY = 420, BW = 400, BH = 270;
       const w = mix(VW, BW, cam) * open * (1 - gone), h = mix(VH, BH, cam) * open * (1 - gone);
       if (w < 1) return;
       const cx = mix(960, CX, cam), cy = mix(VY + VH / 2, CY, cam);
@@ -227,14 +228,33 @@
         }
       }
       g.restore();
+      // the shot: a flash, and an instant print slides out and develops: it is the city we began in
+      const flash = E.bump(seg(t, 9.82, 10.05));
+      const out = E.out(seg(t, 10.0, 10.8)) * (1 - gone);
+      if (out > 0) {
+        const PW2 = 330, PH2 = 250, px = cx - PW2 / 2, py = cy + BH / 2 - PH2 + out * (PH2 + 40);
+        g.save();
+        // the print comes out from behind the camera
+        g.beginPath(); g.rect(0, cy + BH / 2 - 4, 1920, 1080); g.clip();
+        g.translate(px + PW2 / 2, py + PH2 / 2); g.rotate(0.05 * out); g.translate(-PW2 / 2, -PH2 / 2);
+        shadow(g, PW2 / 2, PH2 + 14, PW2 * 0.45, 10, 0.14);
+        rrect(g, 0, 0, PW2, PH2, 6); g.fillStyle = '#fbf8f2'; g.fill();
+        g.save(); g.beginPath(); g.rect(16, 16, PW2 - 32, (PW2 - 32) * 9 / 16); g.clip();
+        g.translate(16, 16); g.scale((PW2 - 32) / VW, (PW2 - 32) / VW); scene0(g, t);
+        g.restore();
+        // it develops: grey first, then the colour comes up
+        const dev = E.io(seg(t, 10.3, 11.1));
+        g.fillStyle = `rgba(214,210,204,${(1 - dev).toFixed(3)})`; g.fillRect(16, 16, PW2 - 32, (PW2 - 32) * 9 / 16);
+        g.font = FONTS.hand(30, 600); g.fillStyle = 'rgba(43,34,51,.75)'; g.fillText('home \u2665  21.12', 24, PH2 - 22);
+        g.restore();
+      }
+      if (flash > 0) { const gr = g.createRadialGradient(cx + BW * 0.3, cy - BH / 2, 0, cx, cy, 900); gr.addColorStop(0, `rgba(255,255,255,${(0.95 * flash).toFixed(3)})`); gr.addColorStop(1, `rgba(255,250,240,${(0.5 * flash).toFixed(3)})`); g.fillStyle = gr; g.fillRect(0, 0, 1920, 1080); }
     },
     overlay(g, t) {
-      const cap = (str, a, b) => rise(g, str, 960, 1000, { cap: true, font: FONTS.serif(54, 300), color: INK, k: seg(t, a, a + 0.6), out: seg(t, b, b + 0.35), align: 'center', stagger: 0.04 });
-      cap('Look closer.', 0.7, 1.75);
-      cap('Closer.', 3.05, 4.55);
-      cap('Closer still.', 5.85, 7.2);
-      rise(g, 'Frame', 1000, 590, { cap: true, font: FONTS.display(150, 800), color: INK, k: seg(t, END + 0.7, END + 1.4), out: seg(t, 11.05, 11.5), stagger: 0.08, track: -0.03 });
-      rise(g, 'Every picture holds another.', 1006, 655, { cap: true, font: FONTS.serif(40, 300), color: INK, k: seg(t, END + 0.95, END + 1.65), out: seg(t, 11.05, 11.5), stagger: 0.012 });
+      const note = (str, x, rot, a, b) => { g.save(); g.translate(x, 1005); g.rotate(rot); rise(g, str, 0, 0, { cap: true, font: FONTS.hand(64, 600), color: INK, k: seg(t, a, a + 0.5), out: seg(t, b, b + 0.3), align: 'center', stagger: 0.05 }); g.restore(); };
+      note('look closer\u2026', 960, -0.03, 0.7, 1.75);
+      note('closer', 880, 0.02, 3.05, 4.55);
+      note('closer still', 1040, -0.02, 5.85, 7.2);
     }
   });
 })();
