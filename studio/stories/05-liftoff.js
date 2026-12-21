@@ -1,4 +1,4 @@
-/* Liftoff: savings stack up into a rocket that flies to its goal, for a savings app.
+/* Liftoff: savings stack up into a rocket that flies to its goal.
    One continuous vertical camera move, from the launch pad to space, inside a tall window. */
 (function () {
   const { add, seg, E, rng, cmix, mix, clamp, FONTS, circle, rise, rrect, shadow, ramp } = Story;
@@ -97,11 +97,10 @@
       g.font = FONTS.display(r * 0.42, 800); g.fillStyle = '#c98a1a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$10k', 0, -r * 0.05);
       g.font = FONTS.mono(r * 0.12, 500); g.fillText('THE GOAL', 0, r * 0.38);
     } else {
-      // the logo face: a little rocket
-      g.save(); g.scale(-1, 1); g.translate(0, r * 0.32); g.scale(r / 300, r / 300);
-      g.beginPath(); g.moveTo(-60, 0); g.lineTo(-60, -200); g.bezierCurveTo(-58, -280, -20, -330, 0, -350); g.bezierCurveTo(20, -330, 58, -280, 60, -200); g.lineTo(60, 0); g.closePath(); g.fillStyle = CORAL; g.fill();
-      [-1, 1].forEach((s) => { g.beginPath(); g.moveTo(s * 58, -90); g.quadraticCurveTo(s * 130, -40, s * 118, 30); g.lineTo(s * 58, -10); g.closePath(); g.fill(); });
-      circle(g, 0, -170, 34, GOLD);
+      // the other face: a tick, the goal is reached
+      g.save(); g.scale(-1, 1);
+      g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = r * 0.16; g.strokeStyle = '#c98a1a';
+      g.beginPath(); g.moveTo(-r * 0.34, r * 0.02); g.lineTo(-r * 0.08, r * 0.28); g.lineTo(r * 0.38, -r * 0.26); g.stroke();
       g.restore();
     }
     // sheen
@@ -180,32 +179,26 @@
 
   add({
     id: 'liftoff', title: 'Liftoff', dur: 12, bg: BG, accent: GOLD, poster: 5.2,
-    desc: 'Coins drop into stacks, gather into one, and grow a nose, fins and a porthole. The rocket lifts off through day, sunset and space to a giant gold coin, which flips to show the logo of a savings app.',
-    tech: 'One continuous camera move · parallax clouds · motion blur · smoke and flame · coin flip · 12 s spot',
+    desc: 'Coins drop into stacks, gather into one, and grow a nose, fins and a porthole. The rocket lifts off through day, sunset and space to a giant gold coin, which flips over to a tick. Goal reached.',
+    tech: 'One continuous camera move · parallax clouds · motion blur · smoke and flame · coin flip · 12 s',
     blur: { n: 5, shutter: 0.6 },
     sound: { bpm: 112, root: 55, scale: 'major', style: 'pulse', hits: [
       ...Array.from({ length: STACK_N }, (_, i) => [0.45 + i * 0.11 + 0.32, 'clack', 0.55, i % 4]),
       [1.8, 'whoosh', 0.5, 0], [2.6, 'pop', 0.8, 1], [2.7, 'pop', 0.6, 2], [3.2, 'boom', 0.6], [LAUNCH, 'whoosh', 0.9, 0],
       [5.2, 'whoosh', 0.5, 0], [6.4, 'chime', 0.5, 1], [ARRIVE, 'thock', 1.0, 0], [ARRIVE + 0.05, 'chime', 0.9, 3],
-      [8.95, 'whoosh', 0.6, 1], [9.6, 'chime', 0.8, 2], [11.15, 'whoosh', 0.5, 1]] },
+      [9.05, 'whoosh', 0.6, 1], [9.6, 'thock', 0.7, 2], [9.7, 'chime', 0.8, 2], [11.1, 'whoosh', 0.4, 1]] },
     setup,
     draw(g, t) {
-      // the window opens, then at the end closes into an app icon around the goal coin
+      // the window opens, and at the end closes like a blind, top to bottom
       const open = E.spring(t - 0.1, 11, 6.5);
-      const toIcon = E.io5(seg(t, 8.95, 9.75));
-      const gone = E.in(seg(t, 11.2, 11.65));
-      const ICON = 250, IX = 735, IY = 540;
-      const w = mix(PW, ICON, toIcon) * open * (1 - gone), h = mix(PH, ICON, toIcon) * open * (1 - gone);
-      if (w > 1) {
-        const cx = mix(960, IX, toIcon), cy = mix(540, IY, toIcon), rad = mix(46, ICON * 0.24, toIcon) * open;
-        shadow(g, cx, cy + h / 2 + 24, w * 0.46, 26, 0.12);
-        g.save(); rrect(g, cx - w / 2, cy - h / 2, w, h, rad); g.clip();
-        // content follows the window: it moves and scales so the goal coin ends centred in the icon
-        const camEnd = camOf(9), coinScreenY = 540 - (GOAL.y - camEnd);
-        const sc = mix(1, (ICON * 0.82) / (GOAL.r * 2), toIcon) * mix(0.9, 1, open);
-        g.translate(cx, cy); g.scale(sc, sc);
-        g.translate(-960, -mix(540, coinScreenY, toIcon));
-        world(g, Math.min(t, 10.9));
+      const blind = E.in(seg(t, 9.05, 9.7));
+      const w = PW * open, h = PH * open * (1 - blind);
+      if (h > 1) {
+        const cx = 960, top = 540 - (PH * open) / 2;
+        shadow(g, cx, top + h + 24, w * 0.46, 26, 0.12 * (1 - blind));
+        g.save(); rrect(g, cx - w / 2, top, w, h, 46 * open); g.clip();
+        g.translate(cx, 540); g.scale(mix(0.9, 1, open), mix(0.9, 1, open)); g.translate(-960, -540);
+        world(g, t);
         g.restore();
       }
     },
@@ -224,8 +217,9 @@
       cap('Save a little.', 0.7, 3.0);
       cap('Let it grow.', 3.45, 6.0);
       cap('Reach it.', 6.35, 8.7);
-      rise(g, 'Liftoff', 910, 590, { cap: true, font: FONTS.display(140, 800), color: INK, k: seg(t, 9.55, 10.25), out: seg(t, 11.05, 11.5), stagger: 0.07, track: -0.03 });
-      rise(g, 'Savings that take off.', 916, 655, { cap: true, font: FONTS.serif(40, 300), color: INK, k: seg(t, 9.8, 10.5), out: seg(t, 11.05, 11.5), stagger: 0.014 });
+      // what is left when the window closes: the number itself
+      rise(g, '$10,000', 960, 600, { cap: true, font: FONTS.display(190, 800), color: INK, k: seg(t, 9.55, 10.2), out: seg(t, 11.05, 11.5), align: 'center', stagger: 0.06, track: -0.03 });
+      rise(g, 'GOAL REACHED \u00b7 4 MONTHS EARLY', 960, 680, { cap: true, font: FONTS.mono(24, 500), color: DIM, k: seg(t, 9.9, 10.5), out: seg(t, 11.05, 11.5), align: 'center', stagger: 0.015 });
     }
   });
 })();
