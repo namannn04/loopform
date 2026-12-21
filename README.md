@@ -85,7 +85,7 @@ The script starts a few headless Chrome workers that ray-march every frame of `s
 
 To scrub a film by hand, serve the folder and open `studio/render.html?film=cradle`.
 
-Stories are drawn with Canvas 2D (`studio/story.js`), so they render in under a minute each. Every story is rendered twice: the master with its captions, and a clean plate without them (`media/plates/`). The site uses the plate wherever it sets its own type over the film. Story rules: the edges of the frame stay the film's paper colour, the action stays near the middle, and every story starts and ends on bare paper. To add one, write a `Story.add({ id, title, dur, bg, ..., draw(g, t) })` file in `studio/stories/`, add its `<script>` tag to `studio/render.html`, and mark captions with `rise(..., { cap: true })`.
+Stories are drawn with Canvas 2D (`studio/story.js`), so they render in under a minute each. Every story is rendered twice: the master with its captions, and a clean plate without them (`media/plates/`). The site uses the plate wherever it sets its own type over the film. Story rules: the edges of the frame stay the film's paper colour, the action stays near the middle, and every story starts and ends on bare paper. To add one, write a `Story.add({ id, title, dur, bg, ..., draw(g, t) })` file in `studio/stories/`, add its `<script>` tag to `studio/render.html`, and mark captions with `rise(..., { cap: true })`. Optional per story: `stop: { fps, jitter }` for stop motion (poses held and nudged by hand), `paper: 0.5` for paper fibres, `blur: { n, shutter }` for motion blur, `reel: true` for a 9:16 cut, and `FONTS.hand()` for handwritten notes.
 
 ### Add a new film
 
@@ -106,5 +106,6 @@ Studio.add({
 ```
 
 - `uU` runs from 0 to 1 across the film. Make every motion periodic in `uU`, so the loop has no seam.
+- For a photo-real look, set `gMetal = 1.` (metal, tinted by the albedo) or `gCoat = 1.` (clear lacquer) inside `albedo()`. They reflect a traced studio: a key softbox, an overhead diffuser, two strip lights and the floor. Add `look: { focus, dof, shake, gloss, ca }` to the film for depth of field, a subtle handheld camera, a glossy floor and lens fringing. Cradle and Gyro use all of it.
 - Backdrop colours and `P_*` colour constants come from `Studio.PALETTE` in `studio/gl.js`.
 - Sound styles: `marimba`, `bells`, `lofi`, `pulse`, `ambient`. Foley hits: `clack`, `thock`, `squish`, `key`, `pop`, `tick`, `boom`.
