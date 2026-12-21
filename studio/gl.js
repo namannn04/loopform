@@ -12,6 +12,14 @@
    Every film is a seamless loop: the frame after the last frame is the
    first frame again.
 
+   Photo-real extras (all optional, per film):
+     · in albedo(), set gMetal = 1. for metal (the albedo becomes its tint) or
+       gCoat = 1. for a lacquered clear coat. Both reflect a real studio: a key
+       softbox, a strip light and the floor, by tracing one bounce;
+     · look.focus / look.dof: depth of field (focus distance in world units,
+       blur strength); look.shake: a subtle, loop-safe handheld camera;
+       look.gloss: a glossy floor; look.ca: lens chromatic aberration.
+
    A film:
      Studio.add({
        id, title, cat, dur, accent, desc, tech, poster,
@@ -19,6 +27,7 @@
        sound: { ... },              // see audio.js
        text: { str, font, height }, // optional: 3D type, see sdText()
        frame(t, u, A) { ... },      // optional: fill the uA[] uniform array from JS
+       look: { focus, dof, shake, gloss, ca },   // optional photo-real extras, see below
        glsl: `
          vec2 map(vec3 p);          // (distance, material id >= 1)
          void camera(out vec3 ro, out vec3 ta, out float fl);
@@ -55,7 +64,9 @@ uniform vec3 uBg;
 uniform vec4 uA[64];
 uniform sampler2D uTxt;
 uniform vec4 uTxtBox;
+uniform vec4 uLook;      // x focus (unused here), y dof, z handheld shake, w floor gloss
 out vec4 fragColor;
+float gMetal = 0., gCoat = 0.;   // set by a film's albedo(): metal / clear-coat reflections
 #define PI 3.14159265359
 #define TAU 6.28318530718
 ${PAL_GLSL}
@@ -177,6 +188,45 @@ vec3 floorShade(vec3 p, vec3 rd){
   return shade * mix(.55, 1., ao);
 }
 vec3 backdrop(vec3 rd){ return uBg * mix(1.0, .93, sat(rd.y * 1.8)); }
+
+// what reflective things see: the backdrop, a key softbox and a tall strip light, and the floor
+float softbox(vec3 rd, vec3 dir, vec2 half_, float soft){
+  float k = dot(rd, dir); if (k <= 0.) return 0.;
+  vec3 ax = normalize(cross(dir, vec3(0, 1, 0))), ay = cross(ax, dir);
+  vec2 q = vec2(dot(rd, ax), dot(rd, ay)) / k;
+  return (1. - smoothstep(half_.x, half_.x + soft, abs(q.x))) * (1. - smoothstep(half_.y, half_.y + soft, abs(q.y)));
+}
+vec3 studioEnv(vec3 rd){
+  if (rd.y < -.015) return uBg * .8;
+  vec3 c = uBg * mix(.9, 1.12, sat(rd.y * .6 + .4));
+  c += KEY_COL * 2.4 * softbox(rd, KEY, vec2(.34, .22), .08);
+  c += vec3(1.) * 1.5 * softbox(rd, vec3(0., 1., 0.), vec2(.55, .55), .25);                  // a big overhead diffuser
+  c += vec3(1.) * 1.1 * softbox(rd, normalize(vec3(.75, .45, -.6)), vec2(.04, .45), .05);    // two thin strips for rims
+  c += vec3(1.) * .7 * softbox(rd, normalize(vec3(-.8, .4, -.5)), vec2(.03, .35), .05);
+  return c;
+}
+// one bounce: march the mirrored ray and shade what it meets simply
+vec3 reflectRay(vec3 p, vec3 rd){
+  float t = .02;
+  for (int i = 0; i < 72; i++) {
+    vec2 h = world(p + rd * t);
+    if (h.x < .001 * (1. + t)) {
+      vec3 q = p + rd * t;
+      if (h.y < .5) { float sh = softShadow(q + vec3(0, .004, 0), KEY); return uBg * mix(.5, .95, sh); }
+      vec3 n = calcNormal(q, t);
+      float r2 = .5, s2 = .3, m0 = gMetal, c0 = gCoat;
+      gMetal = 0.;
+      vec3 a = albedo(h.y, q, n, r2, s2);
+      float mm = gMetal; gMetal = m0; gCoat = c0;
+      float dif = sat(dot(n, KEY));
+      vec3 lit = a * (KEY_COL * dif + mix(uBg * .75, SKY_COL, .5 + .5 * n.y) * .45);
+      return mix(lit, a * studioEnv(reflect(rd, n)), mm);
+    }
+    t += h.x;
+    if (t > 14.) break;
+  }
+  return studioEnv(rd);
+}
 vec3 shoulder(vec3 x){ vec3 k = vec3(.82); return mix(x, k + .18 * (1. - exp(-(x - k) / .18)), step(k, x)); }
 
 void main(){
@@ -184,6 +234,12 @@ void main(){
   gJit = hash12(gl_FragCoord.xy);
   vec3 ro, ta; float fl;
   camera(ro, ta, fl);
+  if (uLook.z > 0.) {
+    // a held camera: a few slow, periodic wobbles, so the loop still closes
+    float w = TAU * uU;
+    ro += vec3(sin(w * 3. + 1.3) + .5 * sin(w * 7. + .2), sin(w * 4. + .4) + .4 * sin(w * 9.), .6 * sin(w * 2. + 2.)) * uLook.z;
+    ta += vec3(sin(w * 5. + .9), .7 * sin(w * 3. + 2.2), 0.) * uLook.z * .5;
+  }
   vec3 fw = normalize(ta - ro), rt = normalize(cross(fw, vec3(0, 1, 0))), up = cross(rt, fw);
   vec3 rd = normalize(uv.x * rt + uv.y * up + fl * fw);
 
@@ -201,11 +257,26 @@ void main(){
     vec3 p = ro + rd * t;
     if (id < .5) {
       col = floorShade(p, rd);
+      if (uLook.w > 0.) {
+        float fr = .25 + .75 * pow(1. - abs(rd.y), 5.);
+        col = mix(col, reflectRay(p + vec3(0, .003, 0), reflect(rd, vec3(0, 1, 0))), uLook.w * fr);
+      }
     } else {
       vec3 n = calcNormal(p, t);
       float rough = .55, spec = .35;
+      gMetal = 0.; gCoat = 0.;
       vec3 alb = albedo(id, p, n, rough, spec);
+      float metal = gMetal, coat = gCoat;
       col = lightRig(p, n, rd, alb, rough, spec);
+      if (metal > 0. || coat > 0.) {
+        vec3 jit = vec3(hash12(gl_FragCoord.xy + 1.3), hash12(gl_FragCoord.xy + 7.1), hash12(gl_FragCoord.xy + 3.7)) - .5;
+        vec3 R = normalize(reflect(rd, n) + jit * rough * .12);
+        vec3 rc = reflectRay(p + n * .004, R);
+        float fre = pow(1. - sat(dot(n, -rd)), 5.);
+        vec3 F = alb + (1. - alb) * fre;
+        col = mix(col, rc * F * mix(.55, 1., calcAO(p, n)), metal);
+        col += rc * (.04 + .96 * fre) * coat * .9;
+      }
     }
     float fog = 1. - exp(-.0016 * t * t);
     col = mix(col, bgc, sat(fog));
@@ -214,13 +285,14 @@ void main(){
   col = pow(sat(col), vec3(1. / 2.2));
   vec2 q = gl_FragCoord.xy / uR;
   col *= mix(.9, 1., pow(16. * q.x * q.y * (1. - q.x) * (1. - q.y), .2));
-  fragColor = vec4(col, 1.);
+  fragColor = vec4(col, id > -.5 ? sat(t / 20.) : 1.);
 }`;
 
   /* ---------- post pass: FXAA + fine grain + dither ---------- */
   const POST = `#version 300 es
 precision highp float;
 uniform sampler2D uImg; uniform vec2 uR; uniform float uSeed;
+uniform vec3 uDof;       // x focus depth (0..1 = 0..20 units), y blur in px per unit of depth, z chromatic aberration
 out vec4 fragColor;
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 vec3 tx(vec2 c){ return texture(uImg, c / uR).rgb; }
@@ -238,6 +310,27 @@ void main(){
   vec3 b = a * .5 + .25 * (tx(c - dir * .5) + tx(c + dir * .5));
   float lb = dot(b, L);
   vec3 col = (lb < lmin || lb > lmax) ? a : b;
+  // depth of field: a golden-angle gather, sized by distance from the focus plane
+  if (uDof.y > 0.) {
+    float d0 = texture(uImg, c / uR).a;
+    float coc = min(abs(d0 - uDof.x) * 20. * uDof.y, 14.) * uR.y / 1080.;
+    if (coc > .6) {
+      vec3 acc = vec3(0.); float wsum = 0.;
+      for (int i = 0; i < 28; i++) {
+        float fi = float(i), r = sqrt((fi + .5) / 28.) * coc, an = fi * 2.39996;
+        vec4 s = texture(uImg, (c + vec2(cos(an), sin(an)) * r) / uR);
+        float sc = min(abs(s.a - uDof.x) * 20. * uDof.y, 14.) * uR.y / 1080.;
+        float wt = s.a < d0 ? clamp(sc / max(r, 1.), 0., 1.) : 1.;     // sharp things in front do not smear backwards
+        acc += s.rgb * wt; wsum += wt;
+      }
+      col = acc / max(wsum, 1e-3);
+    }
+  }
+  if (uDof.z > 0.) {
+    vec2 dv = (c - .5 * uR) / uR.y;
+    vec2 o = dv * dot(dv, dv) * uDof.z * uR.y * .01;
+    col.r = mix(col.r, tx(c + o).r, .7); col.b = mix(col.b, tx(c - o).b, .7);
+  }
   float g = hash12(c + uSeed * 17.31) + hash12(c * 1.7 + uSeed * 3.1) - 1.;
   col += g * .012;
   fragColor = vec4(col, 1.);
@@ -393,6 +486,8 @@ void main(){
       if (U.uBg) gl.uniform3fv(U.uBg, lin(PALETTE[film.bg] || film.bg));
       if (U.uA) gl.uniform4fv(U.uA, this.A);
       if (U.uTxtBox) { const s = film._sdf; gl.uniform4f(U.uTxtBox, s ? s.halfW : 1, s ? s.halfH : 1, s ? s.unit : 1, 0); }
+      const lk = film.look || {};
+      if (U.uLook) gl.uniform4f(U.uLook, lk.focus || 0, lk.dof || 0, lk.shake || 0, lk.gloss || 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       // post
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -401,6 +496,7 @@ void main(){
       gl.uniform1i(this.post.u.uImg, 0);
       gl.uniform2f(this.post.u.uR, this.w, this.h);
       gl.uniform1f(this.post.u.uSeed, Math.round(t * 60) % 997);
+      if (this.post.u.uDof) gl.uniform3f(this.post.u.uDof, Math.min(1, (lk.focus || 0) / 20), lk.dof || 0, lk.ca || 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
   }
