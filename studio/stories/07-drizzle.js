@@ -1,5 +1,6 @@
-/* Drizzle: rain → ripples → the sun → a rainbow, for a weather app.
-   The last raindrop's ripples lift off the puddle and become the sun's rings. */
+/* Drizzle: rain → ripples → the sun → a rainbow, and back to rain.
+   The last raindrop's ripples lift off the puddle and become the sun's rings; at the end the rainbow
+   winds back, the clouds gather again and the first drop of the next shower falls. */
 (function () {
   const { add, seg, E, rng, cmix, mix, clamp, FONTS, circle, rise, rrect, shadow } = Story;
 
@@ -91,59 +92,63 @@
   }
 
   function rainbow(g, t) {
-    const k = E.io(seg(t, 7.0, 8.0));
-    if (k <= 0) return;
+    const k = E.io(seg(t, 7.0, 8.0)), back = E.io(seg(t, 9.0, 9.9));
+    if (k <= 0 || back >= 1) return;
     g.lineCap = 'butt';
     BANDS.forEach((c, i) => {
-      const r = 420 - i * 40;
-      g.beginPath(); g.arc(960, 800, r, Math.PI, Math.PI + Math.PI * E.io(seg(k, i * 0.08, i * 0.08 + 0.76))); g.lineWidth = 40; g.strokeStyle = c; g.stroke();
+      const r = 420 - i * 40, b = E.io(seg(back, i * 0.08, i * 0.08 + 0.76));
+      g.beginPath(); g.arc(960, 800, r, Math.PI + Math.PI * b, Math.PI + Math.PI * E.io(seg(k, i * 0.08, i * 0.08 + 0.76))); g.lineWidth = 40; g.strokeStyle = c; g.stroke();
     });
     g.lineCap = 'round';
   }
 
   add({
     id: 'drizzle', title: 'Drizzle', dur: 12, bg: BG, accent: '#ffc94a', poster: 7.9,
-    desc: 'Rain fills a puddle drop by drop. The last big drop lands, its ripples lift off the water and become the rings of the sun, the sun throws out its rays, and a rainbow draws itself into the icon of a weather app.',
-    tech: 'Ripples into rings · ellipse-to-circle morph · rays from a dash pattern · drawn-on rainbow · 12 s spot',
+    desc: 'Rain fills a puddle drop by drop. The last big drop lands, its ripples lift off the water and become the rings of the sun, and a rainbow draws itself. Then the rainbow winds back, the clouds gather, and the first drop of the next shower falls.',
+    tech: 'Ripples into rings · ellipse-to-circle morph · rays from a dash pattern · drawn-on rainbow · forecast card · 12 s',
     blur: { n: 4, shutter: 0.5 },
     sound: { bpm: 96, root: 62, scale: 'major', style: 'marimba', hits: [
       [0.15, 'squish', 0.4], ...Array.from({ length: 12 }, (_, i) => [1.4 + i * 0.18, 'tick', 0.35]),
       [3.4, 'squish', 0.6], [BIG.hit, 'pop', 1.0, 0], [4.5, 'whoosh', 0.7, 0], [5.0, 'chime', 0.9, 1], [5.3, 'chime', 0.6, 2],
-      [7.0, 'whoosh', 0.5, 0], [7.4, 'chime', 0.6, 0], [7.6, 'chime', 0.6, 1], [7.8, 'chime', 0.6, 2], [8.8, 'whoosh', 0.6, 1], [9.5, 'thock', 0.6, 2], [9.6, 'chime', 0.9, 3], [11.15, 'whoosh', 0.5, 1]] },
+      [7.0, 'whoosh', 0.5, 0], [7.4, 'chime', 0.6, 0], [7.6, 'chime', 0.6, 1], [7.8, 'chime', 0.6, 2], [9.0, 'whoosh', 0.5, 1], [9.4, 'whoosh', 0.4, 0], [10.25, 'squish', 0.5], [10.8, 'pop', 0.7, 0]] },
     setup,
     draw(g, t) {
-      // at the end, everything folds into an icon on the left
-      const fold = E.io5(seg(t, 8.8, 9.6)), gone = E.in(seg(t, 11.2, 11.65));
-      const IX = 735, IY = 540, IS = 250;
-      const icon = E.spring(t - 9.05, 12, 6) * (1 - gone);
-      if (icon > 0) {
-        shadow(g, IX, IY + IS / 2 + 24, IS * 0.45, 22, 0.14);
-        rrect(g, IX - IS / 2 * icon, IY - IS / 2 * icon, IS * icon, IS * icon, IS * 0.24 * icon); g.fillStyle = '#ffffff'; g.fill();
-      }
-      const sc = mix(1, 0.27, fold) * (1 - gone);
-      if (sc <= 0.001) return;
+      const gone = E.in(seg(t, 11.3, 11.8));
       g.save();
-      g.translate(mix(960, IX, fold), mix(560, IY + 20, fold)); g.scale(sc, sc); g.translate(-960, -560);
       rainbow(g, t);
-      scene(g, t);
+      // the sun sinks away as the rainbow winds back
+      const set = E.in(seg(t, 9.0, 9.8));
+      if (set < 1) { g.save(); g.translate(0, set * 950); scene(g, Math.min(t, 9.8)); g.restore(); }
+      // and the next shower begins: one drop, one ripple
+      const dk = seg(t, 10.35, 10.8);
+      if (dk > 0 && dk < 1) { const y = mix(CLOUD.y + 125, PUD.y, dk * dk); g.lineWidth = 6; g.strokeStyle = '#7f9fd0'; g.beginPath(); g.moveTo(CLOUD.x, y - 30); g.lineTo(CLOUD.x, y); g.stroke(); }
+      ripple(g, CLOUD.x, PUD.y, seg(t, 10.8, 11.6), 120, 0.9, '127,159,208');
       // the cloud: rains, squeezes out the last drop, drifts off, and comes back to sit on the rainbow
       const inK = E.spring(t - 0.1, 12, 6);
-      const away = E.io(seg(t, 4.3, 5.0)), back = E.io(seg(t, 7.55, 8.2));
-      const sq = E.bump(seg(t, 3.3, 3.7));
-      const cx = mix(mix(CLOUD.x, 1500, away), 600, back), cy = mix(mix(CLOUD.y, 220, away), 760, back);
-      const cs = inK * mix(mix(1.45, 0.7, away), 0.55, back) * (away > 0.99 && back <= 0 ? 0 : 1);
-      const grey = 1 - seg(t, 3.8, 4.6);
+      const away = E.io(seg(t, 4.3, 5.0)), back = E.io(seg(t, 7.55, 8.2)), home = E.io5(seg(t, 9.3, 10.2));
+      const sq = E.bump(seg(t, 3.3, 3.7)) + E.bump(seg(t, 10.2, 10.45));
+      let cx = mix(mix(CLOUD.x, 1500, away), 600, back), cy = mix(mix(CLOUD.y, 220, away), 760, back);
+      let cs = inK * mix(mix(1.45, 0.7, away), 0.55, back) * (away > 0.99 && back <= 0 ? 0 : 1);
+      // both little clouds drift back to the middle and merge into the rain cloud again
+      cx = mix(cx, CLOUD.x - 40, home); cy = mix(cy, CLOUD.y, home); cs = mix(cs, 1.45, home) * (1 - gone);
+      const grey = Math.max(1 - seg(t, 3.8, 4.6), seg(t, 9.6, 10.2));
+      if (back > 0) cloud(g, mix(mix(1500, 1330, back), CLOUD.x + 60, home), mix(770, CLOUD.y + 10, home), mix(0.5 * back, 1.3, home) * (1 - gone), cmix('#ffffff', '#c3cfe0', grey), cmix('#d6e0ee', '#9fb0c8', grey));
       cloud(g, cx, cy, cs, cmix('#ffffff', '#c3cfe0', grey), cmix('#d6e0ee', '#9fb0c8', grey), sq);
-      if (back > 0) cloud(g, mix(1500, 1330, back), 770, 0.5 * back, '#ffffff', '#d6e0ee');
       g.restore();
     },
     overlay(g, t) {
-      const cap = (str, a, b) => rise(g, str, 540, 575, { cap: true, font: FONTS.serif(84, 300), color: INK, k: seg(t, a, a + 0.7), out: seg(t, b, b + 0.4), align: 'right', stagger: 0.04 });
-      cap('Rain at four.', 0.8, 3.9);
-      cap('Sun by six.', 5.1, 6.9);
-      cap('Rainbow at seven.', 7.3, 8.6);
-      // the forecast card on the right
-      const cIn = seg(t, 1.0, 1.6), cOut = seg(t, 8.5, 8.9);
+      // the forecast card on the right tells the story: the hour lines light up as they happen
+      const cIn = seg(t, 1.0, 1.6), cOut = seg(t, 10.6, 11.0);
+      if (!Story.clean && cIn > 0 && cOut < 1) {
+        const rows = [['16:00', 'rain', 0.8, 4.4], ['18:00', 'sun', 4.4, 6.9], ['19:00', 'rainbow', 6.9, 9.0], ['21:00', 'rain again', 9.0, 99]];
+        g.save(); g.globalAlpha = E.out(cIn) * (1 - E.in(cOut)); g.font = FONTS.mono(22, 500);
+        rows.forEach(([h, w, a, b], i) => {
+          const on = t >= a && t < b, y = 660 + i * 38;
+          g.fillStyle = on ? INK : 'rgba(31,42,61,.35)';
+          g.fillText((on ? '\u25b8 ' : '  ') + h + '   ' + w, 1406, y);
+        });
+        g.restore();
+      }
       rise(g, 'TODAY \u00b7 4 PM \u2192 7 PM', 1420, 470, { cap: true, font: FONTS.mono(18), color: DIM, k: cIn, out: cOut, stagger: 0.02 });
       if (!Story.clean && cIn > 0 && cOut < 1) {
         const temp = Math.round(mix(16, 27, E.io(seg(t, 4.9, 6.6))));
@@ -151,8 +156,7 @@
         g.font = FONTS.display(96, 800); g.fillStyle = INK; g.fillText(temp + '\u00b0', 1416, 580 + (1 - E.out(cIn)) * 120 - E.in(cOut) * 130);
         g.restore();
       }
-      rise(g, 'Drizzle', 905, 585, { cap: true, font: FONTS.display(140, 800), color: INK, k: seg(t, 9.4, 10.1), out: seg(t, 11.05, 11.5), stagger: 0.07, track: -0.03 });
-      rise(g, 'The weather, gently.', 911, 650, { cap: true, font: FONTS.serif(40, 300), color: INK, k: seg(t, 9.65, 10.35), out: seg(t, 11.05, 11.5), stagger: 0.014 });
+
     }
   });
 })();
