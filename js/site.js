@@ -1,6 +1,10 @@
 /* ==================================================================
    site.js: everything on the page is a real video file from media/.
    (The videos themselves are rendered by studio/render.mjs.)
+
+   Rooms: each film was rendered on a flat studio backdrop. The page
+   paints itself in that backdrop colour (CATALOG clip.room) whenever
+   the film is on screen, so the film's frame disappears into the page.
 ================================================================== */
 (function () {
   'use strict';
@@ -23,6 +27,41 @@
   const playSafe = (v) => { const p = v.play(); if (p && p.catch) p.catch(() => {}); return p; };
   const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  let playerOpen = false;
+
+  /* ---------------------------------------------------------- colour */
+  const DARK = '#15131c', LIGHT = '#f5f2ea';
+  const ROOMS = { paper: '#e9e4da', ink: DARK };
+  const lum = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  /** Dark or light text, whichever has more contrast on this background. */
+  const inkFor = (bg) => { const L = lum(bg); return (L + 0.05) / (lum(DARK) + 0.05) >= (lum(LIGHT) + 0.05) / (L + 0.05) ? DARK : LIGHT; };
+  const roomOf = (c) => (c && c.room) || ROOMS.paper;
+  const clipVars = (c) => `--c:${c.accent};--c-room:${roomOf(c)};--c-ink:${inkFor(roomOf(c))}`;
+
+  const root = document.documentElement, themeMeta = $('meta[name="theme-color"]');
+  let painted = '';
+  function paint(bg) {
+    if (bg === painted) return;
+    painted = bg;
+    root.style.setProperty('--room', bg);
+    root.style.setProperty('--ink', inkFor(bg));
+    if (themeMeta) themeMeta.content = bg;
+  }
+  // Each .zone names its room: a film id, "paper", "ink", or a live source ("reel" / "featured").
+  const zones = $$('.zone');
+  let heroRoom = ROOMS.paper, featRoom = ROOMS.paper;
+  function repaint() {
+    const y = innerHeight * 0.5;
+    const z = zones.find((el) => { const r = el.getBoundingClientRect(); return r.top <= y && r.bottom > y; });
+    if (!z) return;
+    const k = z.dataset.room;
+    root.classList.toggle('quick', k === 'reel');
+    paint(k === 'reel' ? heroRoom : k === 'featured' ? featRoom : ROOMS[k] || roomOf(byId(k)));
+  }
 
   /* ---------------------------------------------------------- site config */
   const brand = (SITE.brand || 'LOOPFORM').toUpperCase();
@@ -41,18 +80,27 @@
 
   /* ---------------------------------------------------------- nav + mobile menu */
   const nav = $('#nav'), burger = $('#burger'), menu = $('#menu');
-  const onScroll = () => nav.classList.toggle('solid', scrollY > 24);
-  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  let lastY = scrollY, menuOpen = false;
+  function navScroll() {
+    const y = scrollY;
+    nav.classList.toggle('solid', y > 24);
+    if (y > lastY && y > 480 && !menuOpen) nav.classList.add('away');      // hide while reading down
+    else if (y < lastY) nav.classList.remove('away');                    // back as soon as you scroll up
+    lastY = y;
+  }
   function setMenu(open) {
+    menuOpen = open;
     burger.setAttribute('aria-expanded', open);
     burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     document.body.classList.toggle('lock', open);
-    if (open) { menu.hidden = false; requestAnimationFrame(() => menu.classList.add('open')); }
-    else { menu.classList.remove('open'); setTimeout(() => { if (burger.getAttribute('aria-expanded') === 'false') menu.hidden = true; }, 300); }
+    nav.classList.toggle('menu-on', open);
+    if (open) { nav.classList.remove('away'); menu.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add('open'))); }
+    else { menu.classList.remove('open'); setTimeout(() => { if (!menuOpen) menu.hidden = true; }, 600); }
   }
-  burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+  burger.addEventListener('click', () => setMenu(!menuOpen));
   menu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
-  addEventListener('resize', () => { if (innerWidth >= 900 && burger.getAttribute('aria-expanded') === 'true') setMenu(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) setMenu(false); });
+  addEventListener('resize', () => { if (innerWidth >= 900 && menuOpen) setMenu(false); });
   const links = $$('.nav-links a');
   const secIO = new IntersectionObserver((es) => es.forEach((e) => {
     if (e.isIntersecting) links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
@@ -68,6 +116,7 @@
   const chBtns = $$('button', chWrap);
   chWrap.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { hero.currentTime = chapters[+b.dataset.i].start + 0.01; playSafe(hero); } });
   let heroIdx = -1;
+  if (chapters.length) heroRoom = roomOf(byId(chapters[0].id));
   function heroTick() {
     if (!chapters.length) return;
     const t = hero.currentTime || 0;
@@ -76,6 +125,8 @@
       heroIdx = i;
       nowTitle.textContent = `${pad(i + 1)} · ${chapters[i].title}`;
       chBtns.forEach((b, k) => { b.querySelector('i').style.width = k < i ? '100%' : '0'; b.setAttribute('aria-selected', k === i); });
+      heroRoom = roomOf(byId(chapters[i].id));          // the page changes colour with the cross-dissolve
+      repaint();
     }
     chBtns[i].querySelector('i').style.width = Math.min(100, ((t - chapters[i].start) / seg) * 100) + '%';
   }
@@ -84,9 +135,9 @@
   hero.addEventListener('play', () => requestAnimationFrame(heroLoop));
   hero.addEventListener('seeked', heroTick);
   hero.addEventListener('timeupdate', heroTick);
+  hero.addEventListener('loadedmetadata', heroTick);
   if (hero.readyState >= 1) heroTick();
   if (!hero.paused) requestAnimationFrame(heroLoop);
-  hero.addEventListener('loadedmetadata', heroTick);
   if (reduce) hero.removeAttribute('autoplay'), hero.pause();
   new IntersectionObserver(([e]) => {
     heroVisible = e.isIntersecting;
@@ -96,64 +147,74 @@
   addEventListener('pointerdown', function once() { if (hero.paused && heroVisible && !playerOpen && !reduce) playSafe(hero); removeEventListener('pointerdown', once); }, { passive: true });
   $('#watchAll').addEventListener('click', (e) => { setAuto(true); openPlayer(0, e.currentTarget); });
 
-  /* ---------------------------------------------------------- marquee */
-  const mq = $('#marquee');
-  const words = CLIPS.map((c) => `<span>${esc(c.title)}</span><b>✶</b>`).join('');
-  mq.innerHTML = words + words;
+  /* ---------------------------------------------------------- band */
+  const words = CLIPS.map((c) => `<span>${esc(c.title)}</span><b style="--c:${roomOf(c)}">✶</b>`).join('');
+  $('#marquee').innerHTML = words + words;
 
-  /* ---------------------------------------------------------- showcase */
-  const scIds = (SITE.showcase || SITE.selected || []).filter(byId);
-  const scClips = (scIds.length ? scIds : CLIPS.slice(0, 5).map((c) => c.id)).map(byId);
-  const scVideo = $('#scVideo'), scPoster = $('#scPoster'), scList = $('#scList');
-  scList.innerHTML = scClips.map((c, i) => `
-    <li class="sc-item" style="--c:${c.accent}">
-      <button type="button" data-i="${i}" aria-label="Show ${esc(c.title)}">
-        <span class="sc-thumb"><img src="${c.poster}" alt="" loading="lazy" width="1280" height="720"></span>
-        <span class="sc-meta"><b>${esc(c.title)}</b><span>${esc(c.cat)} · ${fmt(c.dur)}</span></span>
-        <span class="sc-prog"><i></i></span>
-      </button>
-    </li>`).join('');
-  const scItems = $$('.sc-item', scList);
-  let scIdx = 0, scInView = false;
-  function scSelect(i, play) {
-    scIdx = (i + scClips.length) % scClips.length;
-    const c = scClips[scIdx];
-    scItems.forEach((it, k) => { it.classList.toggle('on', k === scIdx); $('i', it).style.width = '0'; });
-    $('.showcase').style.setProperty('--c', c.accent);
-    $('#scCat').textContent = c.cat;
-    $('#scCat').style.setProperty('--c', c.accent);
-    $('#scTitle').textContent = c.title;
-    $('#scDesc').textContent = c.desc;
-    scPoster.src = c.poster;
-    scVideo.classList.remove('on');
-    scVideo.src = c.preview;
-    if (play) playSafe(scVideo);
+  /* ---------------------------------------------------------- featured rooms */
+  const featIds = (SITE.showcase || SITE.selected || []).filter(byId);
+  const feat = (featIds.length ? featIds : CLIPS.slice(0, 5).map((c) => c.id)).map(byId);
+  const roomsEl = $('#showcase');
+  const small = matchMedia('(max-width: 899px)').matches;
+  roomsEl.style.setProperty('--n', feat.length);
+  roomsEl.style.setProperty('--len', Math.max(...feat.map((c) => c.title.length)));
+  $('#roomTotal').textContent = pad(feat.length);
+  $('#roomsMedia').innerHTML = feat.map((c) => `<video muted loop playsinline preload="none" poster="${c.poster}" data-src="${small ? c.preview : c.src}" aria-hidden="true"></video>`).join('');
+  $('#roomsTitles').innerHTML = feat.map((c) => `<h3>${esc(c.title)}</h3>`).join('');
+  $('#roomsNav').innerHTML = feat.map((c, i) => `<li><button type="button" data-i="${i}">${esc(c.title)}</button></li>`).join('')
+    + `<li class="rooms-nav-count" aria-hidden="true"><b>01</b> / ${pad(feat.length)}</li>`;
+  const fVids = $$('video', $('#roomsMedia')), fTitles = $$('h3', $('#roomsTitles')), fNav = $$('button', $('#roomsNav'));
+  const loadV = (v) => { if (v && !v.src) v.src = v.dataset.src; };
+  let featIdx = -1, featInView = false;
+  function featSet(i) {
+    if (i === featIdx) return;
+    featIdx = i;
+    const c = feat[i];
+    fTitles.forEach((h, k) => { h.classList.toggle('on', k === i); h.classList.toggle('past', k < i); });
+    fNav.forEach((b, k) => b.classList.toggle('on', k === i));
+    fVids.forEach((v, k) => {
+      const on = k === i;
+      v.classList.toggle('on', on);
+      if (on) { loadV(v); if (featInView && !playerOpen && !reduce) playSafe(v); } else v.pause();
+    });
+    if (featInView) loadV(fVids[i + 1]);                // fetch the next room early
+    $('#roomNo').textContent = $('.rooms-nav-count b').textContent = pad(i + 1);
+    $('#roomDesc').textContent = c.desc;
+    featRoom = roomOf(c);
+    repaint();
   }
-  scVideo.addEventListener('playing', () => scVideo.classList.add('on'));
-  scVideo.addEventListener('timeupdate', () => { const it = scItems[scIdx]; if (it && scVideo.duration) $('i', it).style.width = (scVideo.currentTime / scVideo.duration) * 100 + '%'; });
-  scVideo.addEventListener('ended', () => scSelect(scIdx + 1, scInView && !playerOpen));
-  scList.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) scSelect(+b.dataset.i, !reduce); });
-  $('#scOpen').addEventListener('click', (e) => openPlayer(CLIPS.indexOf(scClips[scIdx]), e.currentTarget));
-  scVideo.addEventListener('click', () => openPlayer(CLIPS.indexOf(scClips[scIdx]), $('#scOpen')));
-  scSelect(0, false);
+  function featScroll() {
+    const r = roomsEl.getBoundingClientRect();
+    const p = Math.min(0.9999, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+    featSet(Math.floor(p * feat.length));
+  }
+  $('#roomsNav').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const top = roomsEl.getBoundingClientRect().top + scrollY;
+    scrollTo({ top: top + (roomsEl.offsetHeight - innerHeight) * ((+b.dataset.i + 0.5) / feat.length), behavior: reduce ? 'auto' : 'smooth' });
+  });
+  const openFeat = (e) => openPlayer(CLIPS.indexOf(feat[featIdx]), e.currentTarget);
+  $('#roomOpen').addEventListener('click', openFeat);
+  $('#roomsMedia').addEventListener('click', openFeat);
   new IntersectionObserver(([e]) => {
-    scInView = e.isIntersecting;
-    if (scInView && !playerOpen && !reduce) playSafe(scVideo); else scVideo.pause();
-  }, { threshold: 0.35 }).observe($('.sc-frame'));
+    featInView = e.isIntersecting;
+    const v = fVids[featIdx];
+    if (featInView) { loadV(v); loadV(fVids[featIdx + 1]); if (!playerOpen && !reduce) playSafe(v); } else if (v) v.pause();
+  }, { threshold: 0.01 }).observe(roomsEl);
+  featSet(0);
 
   /* ---------------------------------------------------------- library */
   const grid = $('#grid');
   grid.innerHTML = CLIPS.map((c, i) => `
-    <article class="card" role="button" tabindex="0" aria-label="Play ${esc(c.title)}" data-i="${i}" data-cat="${esc(c.cat)}" style="--c:${c.accent}">
-      <div class="thumb">
-        <img src="${c.poster}" alt="" loading="lazy" decoding="async" width="1280" height="720">
-        <video muted loop playsinline preload="none" data-src="${c.preview}"></video>
-        <span class="tag" style="--c:${c.accent}">${esc(c.cat)}</span>
+    <article class="card" role="button" tabindex="0" aria-label="Play ${esc(c.title)}" data-i="${i}" data-cat="${esc(c.cat)}" style="${clipVars(c)}">
+      <img src="${c.poster}" alt="" loading="lazy" decoding="async" width="1280" height="720">
+      <video muted loop playsinline preload="none" data-src="${c.preview}"></video>
+      <div class="card-top"><span class="tag">${esc(c.cat)}</span><span class="card-no">${pad(i + 1)}</span></div>
+      <div class="card-info">
+        <div><h3>${esc(c.title)}</h3><p>${fmt(c.dur)} · ${c.bpm} bpm · ${esc(c.style)}</p></div>
         <span class="play">${ICON_PLAY}</span>
-        <span class="len">${fmt(c.dur)}</span>
-        <span class="bar"></span>
       </div>
-      <div class="card-info"><h3>${esc(c.title)}</h3><span>${pad(i + 1)}</span></div>
+      <span class="bar"></span>
     </article>`).join('');
   const cards = $$('.card', grid);
   function cardPlay(card) {
@@ -185,6 +246,20 @@
     const io = new IntersectionObserver((es) => { es.forEach((e) => ratios.set(e.target, e.intersectionRatio)); pick(); }, { threshold: [0, 0.3, 0.6, 0.8, 1] });
     cards.forEach((c) => io.observe(c));
   }
+  /** Bento rhythm for the full library: in every five films, one big tile, two small, two medium. */
+  function layout(all) {
+    grid.classList.toggle('flat', !all);
+    let j = 0;
+    cards.forEach((card) => {
+      card.classList.remove('big', 'flip', 'wide', 's');
+      if (card.hidden || !all) return;
+      const pos = j % 5, g = Math.floor(j / 5);
+      if (pos === 0) card.classList.add('big', 'wide');
+      if (pos === 0 && g % 2) card.classList.add('flip');
+      if (pos === 1 || pos === 2) card.classList.add('s');
+      j++;
+    });
+  }
 
   // filters
   const cats = [...new Set(CLIPS.map((c) => c.cat))];
@@ -197,13 +272,15 @@
       const show = cat === 'All' || card.dataset.cat === cat;
       if (!show) cardStop(card);
       card.hidden = !show;
-      if (show) { card.style.animation = 'none'; void card.offsetWidth; card.style.animation = ''; card.style.animationDelay = Math.min(n++, 10) * 0.04 + 's'; }
+      if (show) { card.style.animation = 'none'; void card.offsetWidth; card.style.animation = ''; card.style.animationDelay = Math.min(n++, 10) * 0.05 + 's'; }
     });
+    layout(cat === 'All');
     $('#workCount').textContent = n;
     const active = $(`button[data-cat="${CSS.escape(cat)}"]`, filters);
-    if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    if (active && active.scrollIntoView && filters.scrollWidth > filters.clientWidth) active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
   }
   filters.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setFilter(b.dataset.cat); });
+  layout(true);
 
   /* ---------------------------------------------------------- services */
   const BLURB = {
@@ -213,13 +290,13 @@
     'Brand': 'Logos and wordmarks built out of solid form, made to sit at the start or end of any film.'
   };
   $('#servicesGrid').innerHTML = cats.map((cat, i) => {
-    const first = CLIPS.find((c) => c.cat === cat);
-    const n = CLIPS.filter((c) => c.cat === cat).length;
-    return `<button type="button" class="svc rv" data-cat="${esc(cat)}" style="--c:${first.accent}">
-      <span class="svc-n">${pad(i + 1)} · ${n} film${n > 1 ? 's' : ''}</span>
-      <h3>${esc(cat)}</h3>
-      <p>${esc(BLURB[cat] || '')}</p>
-      <span class="svc-go">See the work ${ARROW}</span>
+    const list = CLIPS.filter((c) => c.cat === cat);
+    return `<button type="button" class="svc rv" data-cat="${esc(cat)}" style="${clipVars(list[0])}">
+      <span class="svc-n">${pad(i + 1)}</span>
+      <span class="svc-name">${esc(cat)}<sup>${list.length}</sup></span>
+      <span class="svc-blurb">${esc(BLURB[cat] || '')}</span>
+      <span class="svc-go">${ARROW}</span>
+      <span class="svc-thumbs" aria-hidden="true">${list.slice(0, 3).map((c) => `<img src="${c.poster}" alt="" loading="lazy" width="1280" height="720">`).join('')}</span>
     </button>`;
   }).join('');
   $('#servicesGrid').addEventListener('click', (e) => {
@@ -228,14 +305,41 @@
     document.getElementById('work').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
   });
 
+  /* ---------------------------------------------------------- outro: the Relief film rises out of the contact room */
+  const outro = $('#outroVideo');
+  let outroVisible = false;
+  new IntersectionObserver(([e]) => {
+    outroVisible = e.isIntersecting;
+    if (outroVisible) { loadV(outro); if (!playerOpen && !reduce) playSafe(outro); } else outro.pause();
+  }, { rootMargin: '200px 0px' }).observe($('.contact-film'));
+
+  function pauseAmbient() { hero.pause(); fVids.forEach((v) => v.pause()); outro.pause(); }
+  function resumeAmbient() {
+    if (reduce) return;
+    if (heroVisible) playSafe(hero);
+    if (featInView && fVids[featIdx]) playSafe(fVids[featIdx]);
+    if (outroVisible) playSafe(outro);
+  }
+
+  /* ---------------------------------------------------------- scroll: nav, rooms, page colour */
+  let ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; navScroll(); featScroll(); repaint(); });
+  }
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  navScroll(); featScroll(); repaint();
+
   /* ---------------------------------------------------------- reveal on scroll */
-  $$('.sec-head, .showcase, .facts, .contact-title, .contact-grid').forEach((el) => el.classList.add('rv'));
+  $$('.sec-head, .facts, .contact-title, .contact-grid').forEach((el) => el.classList.add('rv'));
   const rIO = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); rIO.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
   $$('.rv').forEach((el) => rIO.observe(el));
 
   /* ---------------------------------------------------------- player */
   const P = $('#player'), pv = $('#pVideo'), scrub = $('#pScrub');
-  let playerOpen = false, pIdx = 0, returnFocus = null, auto = false, dragging = false, wasPlaying = false;
+  let pIdx = 0, returnFocus = null, auto = false, dragging = false, wasPlaying = false;
   const SPEEDS = [1, 0.5, 0.25, 2];
   pv.muted = localStorage.getItem('lf-muted') === '1';
 
@@ -251,7 +355,7 @@
     P.hidden = false;
     requestAnimationFrame(() => P.classList.add('open'));
     document.body.classList.add('lock');
-    hero.pause(); scVideo.pause(); cards.forEach(cardStop);
+    pauseAmbient(); cards.forEach(cardStop);
     loadClip(i, true);
     setTimeout(() => $('.p-close', P).focus({ preventScroll: true }), 50);
   }
@@ -263,14 +367,15 @@
     document.body.classList.remove('lock');
     setTimeout(() => { if (!playerOpen) { P.hidden = true; pv.removeAttribute('src'); pv.load(); } }, 300);
     if (location.hash.startsWith('#film/')) history.replaceState(null, '', location.pathname + location.search);
-    if (heroVisible && !reduce) playSafe(hero);
-    if (scInView && !reduce) playSafe(scVideo);
+    resumeAmbient();
     if (returnFocus && returnFocus.focus) returnFocus.focus({ preventScroll: true });
   }
   function loadClip(i, play) {
     pIdx = (i + CLIPS.length) % CLIPS.length;
     const c = CLIPS[pIdx];
     P.style.setProperty('--c', c.accent);
+    P.style.setProperty('--p-room', roomOf(c));       // the player sits in the film's own room
+    P.style.setProperty('--p-ink', inkFor(roomOf(c)));
     $('#pCount').textContent = `No. ${pad(pIdx + 1)} of ${CLIPS.length}`;
     $('#pCat').textContent = c.cat;
     $('#pTitle').textContent = c.title;
@@ -383,6 +488,6 @@
   const m = location.hash.match(/^#film\/(.+)$/);
   if (m && byId(m[1])) openPlayer(CLIPS.indexOf(byId(m[1])));
 
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { hero.pause(); scVideo.pause(); } else if (!playerOpen) { if (heroVisible && !reduce) playSafe(hero); if (scInView && !reduce) playSafe(scVideo); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAmbient(); else if (!playerOpen) resumeAmbient(); });
   requestAnimationFrame(() => document.body.classList.add('ready'));
 })();

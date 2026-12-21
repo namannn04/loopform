@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Loopform: motion design studio</title>
   <meta name="description" content="Original 3D motion loops: kinetic sculpture, mechanics, product hero shots and brand pieces. Seamless 1080p60 loops with original sound.">
-  <meta name="theme-color" content="#09090c">
+  <meta name="theme-color" content="#e3ded4">
   <meta property="og:title" content="Loopform: motion design studio">
   <meta property="og:description" content="Seamless 3D motion loops, 1080p60, with original sound.">
   <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,300..500&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,300..500&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400..900&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="media/reel.jpg">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -23,26 +23,26 @@
   <!-- ============================ NAV -->
   <header class="nav" id="nav">
     <a class="brand" href="#top" aria-label="Home">
-      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
-        <defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f7bff"/><stop offset=".55" stop-color="#ff8fb1"/><stop offset="1" stop-color="#3ef0c4"/></linearGradient></defs>
-        <circle cx="20" cy="20" r="14" fill="none" stroke="url(#mg)" stroke-width="6" stroke-dasharray="11.5 3.16" transform="rotate(-90 20 20)"/>
-        <circle cx="20" cy="20" r="4.5" fill="#f4f1ff"/>
+      <svg class="mark" viewBox="0 0 64 28" aria-hidden="true">
+        <circle class="m-ring" cx="12" cy="14" r="8.5"/>
+        <rect class="m-block" x="26" y="6" width="16" height="16" rx="4"/>
+        <circle class="m-ball" cx="54" cy="14" r="8"/>
       </svg>
       <span class="brand-name" data-site="brand">LOOPFORM</span>
     </a>
     <nav class="nav-links" aria-label="Main">
-      <a href="#showcase">Showcase</a>
+      <a href="#showcase">Featured</a>
       <a href="#work">Library</a>
       <a href="#services">Services</a>
       <a href="#contact">Contact</a>
     </nav>
-    <a class="nav-cta" href="#contact">Start a project</a>
+    <a class="nav-cta" href="#contact"><span>Start a project</span><i aria-hidden="true"></i></a>
     <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
   </header>
 
   <div class="menu" id="menu" hidden>
     <nav aria-label="Mobile">
-      <a href="#showcase"><small>01</small>Showcase</a>
+      <a href="#showcase"><small>01</small>Featured</a>
       <a href="#work"><small>02</small>Library</a>
       <a href="#services"><small>03</small>Services</a>
       <a href="#contact"><small>04</small>Contact</a>
@@ -51,106 +51,108 @@
   </div>
 
   <main id="top">
-    <!-- ============================ HERO -->
-    <section class="hero" aria-label="Showreel">
-      <video class="hero-video" id="heroVideo" src="media/reel.mp4" poster="media/reel.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
-      <div class="hero-scrim"></div>
-      <div class="hero-content wrap">
+    <!-- ============================ HERO: the page takes the colour of whichever film is on screen -->
+    <section class="hero zone" data-room="reel" aria-label="Showreel">
+      <div class="hero-stage">
+        <video class="hero-video" id="heroVideo" src="media/reel.mp4" poster="media/reel.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+      </div>
+      <div class="hero-copy wrap">
         <p class="pill"><i></i><span data-site="status">Booking projects for 2026</span></p>
         <h1 class="hero-title">
-          <span class="ln"><span>Loops that</span></span>
-          <span class="ln"><span>never <em>end.</em></span></span>
+          <span class="ln"><span>Loops</span></span>
+          <span class="ln"><span>that never</span></span>
+          <span class="ln"><span><em>end.</em></span></span>
         </h1>
-        <p class="hero-sub"><span data-site="brand-title">Loopform</span> is a 3D motion studio. We sculpt soft, tactile loops for brands and products. Every film shares one house look, has its own score, and loops without a seam.</p>
+        <p class="hero-sub"><span data-site="brand-title">Loopform</span> is a 3D motion studio. We sculpt soft, tactile loops for brands and products. Every film has its own score and loops without a seam.</p>
         <div class="hero-actions">
-          <button class="btn btn-light" id="watchAll" type="button">
+          <button class="btn btn-ink" id="watchAll" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
             <span>Play all films</span>
           </button>
-          <a class="btn btn-glass" href="#work"><span>Browse the library</span></a>
+          <a class="btn btn-line" href="#work"><span>Browse the library</span></a>
         </div>
       </div>
       <div class="hero-foot wrap">
-        <div class="now"><span class="now-k">On screen</span><span class="now-t" id="nowTitle">—</span></div>
+        <div class="now"><span class="now-k">Now playing</span><span class="now-t" id="nowTitle">—</span></div>
         <div class="chapters" id="chapters" role="tablist" aria-label="Reel chapters"></div>
       </div>
     </section>
 
-    <!-- ============================ MARQUEE -->
-    <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee"></div></div>
+    <!-- ============================ BAND -->
+    <div class="band" aria-hidden="true"><div class="band-track" id="marquee"></div></div>
 
-    <!-- ============================ SHOWCASE -->
-    <section class="section wrap" id="showcase">
-      <header class="sec-head">
-        <p class="kicker">Featured</p>
-        <h2>Showcase</h2>
-        <p class="sec-sub">A few favourites, playing one after another. Pick any to watch it in full with sound.</p>
-      </header>
-      <div class="showcase">
-        <div class="sc-stage">
-          <div class="sc-frame">
-            <img class="sc-poster" id="scPoster" alt="">
-            <video id="scVideo" muted playsinline preload="metadata"></video>
-            <button class="sc-open" id="scOpen" type="button" aria-label="Watch with sound">
+    <!-- ============================ FEATURED: one room per film, the page repaints as you scroll -->
+    <section class="rooms zone" id="showcase" data-room="featured" aria-label="Featured films">
+      <div class="rooms-pin">
+        <div class="rooms-media" id="roomsMedia"></div>
+        <div class="rooms-copy wrap">
+          <p class="kicker">Featured <span class="rooms-count"><b id="roomNo">01</b> / <span id="roomTotal">05</span></span></p>
+          <div class="rooms-titles" id="roomsTitles"></div>
+          <div class="rooms-foot">
+            <p class="rooms-desc" id="roomDesc"></p>
+            <button class="btn btn-ink" id="roomOpen" type="button">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Watch with sound</span>
             </button>
           </div>
-          <div class="sc-caption">
-            <span class="tag" id="scCat">Brand</span>
-            <h3 id="scTitle">Orbit</h3>
-            <p id="scDesc"></p>
-          </div>
         </div>
-        <ol class="sc-list" id="scList"></ol>
+        <ol class="rooms-nav" id="roomsNav" aria-label="Featured films"></ol>
       </div>
     </section>
 
     <!-- ============================ LIBRARY -->
-    <section class="section wrap" id="work">
-      <header class="sec-head">
-        <p class="kicker">All work</p>
-        <h2>The library</h2>
-        <p class="sec-sub"><b id="workCount">15</b> films. Hover or scroll to preview, tap to play with sound.</p>
-      </header>
-      <div class="filters" id="filters" role="toolbar" aria-label="Filter by discipline"></div>
-      <div class="grid" id="grid"></div>
+    <section class="section zone" id="work" data-room="paper">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="kicker">All work</p>
+          <h2>The library<sup id="workCount">15</sup></h2>
+          <p class="sec-sub">Every film is an 8-second loop at 1080p60 with its own sound. Hover to preview, click to watch with sound.</p>
+        </header>
+        <div class="filters" id="filters" role="toolbar" aria-label="Filter by discipline"></div>
+        <div class="grid" id="grid"></div>
+      </div>
     </section>
 
     <!-- ============================ SERVICES -->
-    <section class="section wrap" id="services">
-      <header class="sec-head">
-        <p class="kicker">Services</p>
-        <h2>What we make</h2>
-        <p class="sec-sub">Four disciplines, one house style. Every film is modelled, lit, animated and scored in-house.</p>
-      </header>
-      <div class="services" id="servicesGrid"></div>
-      <ul class="facts" id="facts">
-        <li><b id="factFilms">15</b><span>original films</span></li>
-        <li><b>1080p60</b><span>masters, H.264</span></li>
-        <li><b>0</b><span>seams in any loop</span></li>
-        <li><b id="factMinutes">3.8</b><span>minutes of motion</span></li>
-      </ul>
-    </section>
-
-    <!-- ============================ CONTACT -->
-    <section class="contact wrap" id="contact">
-      <p class="kicker">Contact</p>
-      <h2 class="contact-title">Got a story?<br><em>Let's animate it.</em></h2>
-      <div class="contact-grid">
-        <a class="contact-mail" data-site="email" href="mailto:hello@yourdomain.com">hello@yourdomain.com</a>
-        <div class="contact-side">
-          <p class="contact-loc" data-site="location">Remote · Worldwide</p>
-          <div class="socials" id="socials"></div>
-        </div>
+    <section class="section dark zone" id="services" data-room="ink">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="kicker">Services</p>
+          <h2>What we <em>make</em></h2>
+          <p class="sec-sub">Four disciplines, one house style. Every film is modelled, lit, animated and scored in-house.</p>
+        </header>
+        <div class="services" id="servicesGrid"></div>
+        <ul class="facts" id="facts">
+          <li><b id="factFilms">15</b><span>original films</span></li>
+          <li><b>60<small>fps</small></b><span>1080p masters, H.264</span></li>
+          <li><b>0</b><span>seams in any loop</span></li>
+          <li><b id="factMinutes">2.0</b><span>minutes of motion</span></li>
+        </ul>
       </div>
     </section>
-  </main>
 
-  <footer class="footer wrap">
-    <span>© <span id="year">2026</span> <span data-site="brand-title">Loopform</span></span>
-    <span>All films original: designed, animated and scored in-house.</span>
-    <a href="#top">Back to top</a>
-  </footer>
+    <!-- ============================ CONTACT: painted in the Relief film's colour, so the wordmark rises out of the page -->
+    <section class="contact zone" id="contact" data-room="emboss">
+      <div class="wrap">
+        <p class="kicker">Contact</p>
+        <h2 class="contact-title">Got a story?<br><em>Let's animate it.</em></h2>
+        <div class="contact-grid">
+          <a class="contact-mail" data-site="email" href="mailto:hello@yourdomain.com">hello@yourdomain.com</a>
+          <div class="contact-side">
+            <p class="contact-loc" data-site="location">Remote · Worldwide</p>
+            <div class="socials" id="socials"></div>
+          </div>
+        </div>
+      </div>
+      <div class="contact-film">
+        <video id="outroVideo" muted loop playsinline preload="none" data-src="media/clips/emboss.mp4" aria-hidden="true"></video>
+      </div>
+      <footer class="footer wrap">
+        <span>© <span id="year">2026</span> <span data-site="brand-title">Loopform</span></span>
+        <span>All films original: designed, animated and scored in-house.</span>
+        <a href="#top">Back to top ↑</a>
+      </footer>
+    </section>
+  </main>
 
   <!-- ============================ PLAYER -->
   <div class="player" id="player" role="dialog" aria-modal="true" aria-labelledby="pTitle" hidden>
@@ -189,7 +191,7 @@
         </div>
       </div>
       <aside class="p-info">
-        <p class="p-count" id="pCount">No. 01 of 28</p>
+        <p class="p-count" id="pCount">No. 01 of 15</p>
         <span class="tag" id="pCat">Brand</span>
         <h3 id="pTitle">Title</h3>
         <p class="p-desc" id="pDesc"></p>
@@ -200,7 +202,7 @@
           <div><dt>Score</dt><dd id="pBpm">—</dd></div>
           <div><dt>File</dt><dd>MP4 · H.264 · AAC</dd></div>
         </dl>
-        <a class="btn btn-light btn-sm" id="pDownload" href="#" download>
+        <a class="btn btn-ink btn-sm" id="pDownload" href="#" download>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" class="stroke"/></svg><span>Download MP4</span>
         </a>
         <p class="p-keys">Space play · ←/→ previous/next · J/L −/+ 2s · , / . frame · M mute · F fullscreen</p>
