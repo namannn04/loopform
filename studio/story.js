@@ -24,6 +24,8 @@
        draw(g, t) { ... },         // g = 2D context on a 1920×1080 stage
        overlay(g, t) { ... },      // optional: drawn last, never motion-blurred (type, counters)
        blur: { n, shutter },       // optional: motion blur, n exposures across `shutter` frames
+       stop: { fps, jitter },      // optional: stop motion (holds poses, nudges each one by hand)
+       paper: 0.6,                 // optional: paper fibres multiplied over the picture
        reel: true                  // optional: also render a 1080×1920 vertical cut; draw(g, t, stage)
                                    // then gets stage = { W: 1080, H: 1920, vertical: true } and must lay out for it
      });
@@ -73,7 +75,8 @@ window.Story = (function () {
     sans: (px, w = 700) => `${w} ${px}px Manrope`,
     serif: (px, w = 400) => `italic ${w} ${px}px Fraunces`,
     serifUp: (px, w = 500) => `${w} ${px}px Fraunces`,
-    mono: (px, w = 500) => `${w} ${px}px "IBM Plex Mono"`
+    mono: (px, w = 500) => `${w} ${px}px "IBM Plex Mono"`,
+    hand: (px, w = 500) => `${w} ${px}px Caveat`
   };
   function circle(g, x, y, r, fill) { if (r <= 0) return; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); }
   function rrect(g, x, y, w, h, r) {
@@ -131,6 +134,31 @@ window.Story = (function () {
     return (grain = c);
   }
 
+  /* ---------- paper: fibres and a soft mottle, multiplied over the picture ---------- */
+  let paper = null;
+  function paperTile() {
+    if (paper) return paper;
+    const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+    const x = c.getContext('2d'), r = rng(31);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
+    // mottle
+    for (let i = 0; i < 260; i++) { const gr = x.createRadialGradient(0, 0, 0, 0, 0, 1); const v = 236 + r() * 19; gr.addColorStop(0, `rgba(${v},${v - 3},${v - 8},.5)`); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.save(); x.translate(r() * S, r() * S); x.scale(20 + r() * 60, 20 + r() * 60); x.fillStyle = gr; x.beginPath(); x.arc(0, 0, 1, 0, 6.29); x.fill(); x.restore(); }
+    // fibres
+    x.lineCap = 'round';
+    for (let i = 0; i < 900; i++) {
+      const px = r() * S, py = r() * S, a = r() * 6.28, l = 4 + r() * 18;
+      x.strokeStyle = `rgba(150,130,110,${(0.05 + r() * 0.12).toFixed(3)})`; x.lineWidth = 0.6 + r() * 0.8;
+      x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a + 1) * l * 0.5, py + Math.sin(a + 1) * l * 0.5, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke();
+    }
+    return (paper = c);
+  }
+  function paperOver(g, st, amount) {
+    g.save(); g.setTransform(g.getTransform());
+    g.globalCompositeOperation = 'multiply'; g.globalAlpha = typeof amount === 'number' ? amount : 0.6;
+    g.fillStyle = g.createPattern(paperTile(), "repeat"); g.fillRect(-40, -40, st.W + 80, st.H + 80);
+    g.restore();
+  }
+
   /* ---------- registration and rendering ---------- */
   function add(f) {
     Studio.add(Object.assign({ cat: 'Stories', kind: '2d', accent: '#ff6a4d', dur: 12 }, f));
@@ -146,7 +174,17 @@ window.Story = (function () {
       g.fillStyle = film.bg; g.fillRect(0, 0, cv.width, cv.height);
       g.setTransform(cv.width / st.W, 0, 0, cv.height / st.H, 0, 0);
       g.lineCap = 'round'; g.lineJoin = 'round';
-      g.save(); film.draw(g, ((t % film.dur) + film.dur) % film.dur, st); g.restore();
+      t = ((t % film.dur) + film.dur) % film.dur;
+      if (film.stop) {
+        // stop motion: the picture holds for a few frames at a time and each pose sits slightly off,
+        // as if the pieces were moved by hand and the camera nudged
+        const fps = film.stop.fps || 12, k = Math.floor(t * fps), r = rng(k * 7919 + 13);
+        t = k / fps;
+        const j = film.stop.jitter == null ? 2 : film.stop.jitter;
+        g.translate(st.W / 2, st.H / 2); g.rotate((r() - 0.5) * 0.0025 * j); g.translate(-st.W / 2 + (r() - 0.5) * j, -st.H / 2 + (r() - 0.5) * j);
+      }
+      g.save(); film.draw(g, t, st); g.restore();
+      if (film.paper) paperOver(g, st, film.paper);
     }
     render(film, t, clean = false, vertical = false) {
       const g = this.g, cv = this.cv;

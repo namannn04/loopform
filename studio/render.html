@@ -5,7 +5,7 @@
   <title>LOOPFORM studio renderer</title>
   <!-- Not part of the website. Opened by studio/render.mjs in headless Chrome to draw frames,
        and usable by hand: open it through a local server and add ?film=<id> to scrub a film. -->
-  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..900&family=Manrope:wght@400..800&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..900&family=Manrope:wght@400..800&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=IBM+Plex+Mono:wght@400;500&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
   <style>
     body { margin: 0; background: #111; color: #ddd; font: 13px/1.4 system-ui, sans-serif; }
     canvas { display: block; width: min(100vw, 1280px); height: auto; }
@@ -72,7 +72,7 @@
       return btoa(bin);
     }
 
-    const fonts = ['900 64px Unbounded', '800 64px Unbounded', '400 64px Unbounded', '800 64px Manrope', '600 64px Manrope', 'italic 400 64px Fraunces', 'italic 300 64px Fraunces', '500 64px Fraunces', '500 64px "IBM Plex Mono"'];
+    const fonts = ['900 64px Unbounded', '800 64px Unbounded', '400 64px Unbounded', '800 64px Manrope', '600 64px Manrope', 'italic 400 64px Fraunces', 'italic 300 64px Fraunces', '500 64px Fraunces', '500 64px "IBM Plex Mono"', '500 64px Caveat', '700 64px Caveat'];
     const ready = Promise.all(fonts.map((f) => document.fonts.load(f))).then(() => document.fonts.ready).then(() => Promise.all(Story.pending));
 
     window.R = {
