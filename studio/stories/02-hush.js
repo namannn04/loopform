@@ -1,4 +1,5 @@
-/* Hush: counting sheep on a tiny planet, for a sleep app. Each sheep that clears the fence becomes a star. */
+/* Hush: counting sheep on a tiny planet. Each sheep that clears the fence becomes a star;
+   the stars gather into the moon, and the moon closes its eye. */
 (function () {
   const { add, seg, E, rng, cmix, mix, clamp, FONTS, circle, rise, rrect } = Story;
 
@@ -162,14 +163,14 @@
 
   add({
     id: 'hush', title: 'Hush', dur: 12, bg: BG, accent: '#ffd36b', poster: 5.0,
-    desc: 'Counting sheep on a tiny planet. Each one clears the fence, floats up and becomes a star, until the sky draws a constellation and folds into the icon of a sleep app.',
-    tech: 'Planet-surface motion · squash on landing · constellation lines · odometer counter · 12 s spot',
+    desc: 'Counting sheep on a tiny planet. Each one clears the fence, floats up and becomes a star. The sky draws a constellation, the stars gather into the moon, and the moon closes its eye. Lights out.',
+    tech: 'Planet-surface motion · squash on landing · constellation lines · odometer counter · 12 s',
     sound: { bpm: 80, root: 57, scale: 'major', style: 'ambient', hits: [
       [0.3, 'chime', 0.6, 0], [1.05, 'thock', 0.35, 2], [1.17, 'thock', 0.35, 3],
       [2.5, 'pop', 0.5, 0], [3.5, 'tick', 0.7], [3.9, 'thock', 0.45, 1], [4.85, 'chime', 0.7, 1],
       [3.7, 'pop', 0.5, 1], [4.6, 'tick', 0.7], [5.0, 'thock', 0.45, 1], [5.95, 'chime', 0.7, 2],
       [4.8, 'pop', 0.5, 2], [5.7, 'tick', 0.7], [6.1, 'thock', 0.45, 1], [7.05, 'chime', 0.7, 3],
-      [7.6, 'chime', 0.5, 0], [8.7, 'whoosh', 0.7, 0], [9.25, 'boom', 0.5], [9.35, 'chime', 0.9, 2], [11.15, 'whoosh', 0.5, 1]] },
+      [7.6, 'chime', 0.5, 0], [8.7, 'whoosh', 0.7, 0], [9.1, 'chime', 0.8, 2], [10.35, 'chime', 0.5, 0], [10.9, 'chime', 0.35, 3], [11.2, 'whoosh', 0.3, 1]] },
     setup,
     draw(g, t) {
       const conv = E.in(seg(t, 8.55, 9.25));
@@ -189,10 +190,33 @@
         g.restore();
         EXTRA.forEach(([x, y], i) => star(g, x, y, 8 * E.spring(t - (7.2 + i * 0.12), 14, 6), 1 - conv, 0.6));
       }
-      if (conv > 0 && conv < 1) pts.forEach(([x, y]) => star(g, mix(x, 960, conv), mix(y, 520, conv), 10, 1));
-      // flash where everything meets
-      const fl = E.bump(seg(t, 9.1, 9.6));
-      if (fl > 0) { const gr = g.createRadialGradient(960, 520, 0, 960, 520, 420); gr.addColorStop(0, `rgba(255,236,190,${0.5 * fl})`); gr.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = gr; g.fillRect(540, 100, 840, 840); }
+      // the stars gather into the moon
+      if (conv > 0 && conv < 1) pts.forEach(([x, y]) => star(g, mix(x, MOON.x, conv), mix(y, MOON.y, conv), 10 * (1 - conv * 0.6), 1));
+      const fl = E.bump(seg(t, 9.0, 9.5));
+      if (fl > 0) { const gr = g.createRadialGradient(MOON.x, MOON.y, 0, MOON.x, MOON.y, 360); gr.addColorStop(0, `rgba(255,236,190,${0.45 * fl})`); gr.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = gr; g.fillRect(MOON.x - 360, MOON.y - 360, 720, 720); }
+      // …then the moon comes forward and closes its eye. Lights out.
+      const appear = seg(t, 8.6, 9.2), mv = E.io5(seg(t, 9.25, 10.05)), shut = E.io(seg(t, 10.2, 10.75)), off = E.in(seg(t, 11.0, 11.8));
+      if (appear > 0 && off < 1) {
+        const mx = mix(MOON.x, 960, mv), my = mix(MOON.y, 500, mv), mr = mix(54, 150, mv);
+        moon(g, mx, my, mr, appear * (1 - shut) * (1 - off));
+        if (shut > 0) {
+          g.save(); g.globalAlpha = shut * (1 - off);
+          const gr = g.createRadialGradient(mx, my, mr * 0.3, mx, my, mr * 2.4); gr.addColorStop(0, 'rgba(255,226,160,.16)'); gr.addColorStop(1, 'rgba(255,226,160,0)');
+          g.fillStyle = gr; g.fillRect(mx - mr * 2.4, my - mr * 2.4, mr * 4.8, mr * 4.8);
+          g.lineCap = 'round'; g.strokeStyle = '#ffe2a0'; g.lineWidth = 14;
+          const R0 = mr * 0.8, cy = my - mr * 0.35;
+          g.beginPath(); g.arc(mx, cy, R0, Math.PI * 0.18, Math.PI * 0.82); g.stroke();
+          g.lineWidth = 9;
+          [0.3, 0.42, 0.5, 0.58, 0.7].forEach((f) => { const a = Math.PI * f, x0 = mx + Math.cos(a) * R0, y0 = cy + Math.sin(a) * R0; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(a) * 34, y0 + Math.sin(a) * 34); g.stroke(); });
+          g.restore();
+          // a few small z's drift up
+          ['z', 'z', 'Z'].forEach((z, i) => {
+            const k = seg(t, 10.6 + i * 0.25, 11.6 + i * 0.25); if (k <= 0 || k >= 1) return;
+            g.save(); g.globalAlpha = E.bump(k) * (1 - off); g.fillStyle = CREAM; g.font = FONTS.serif(40 + i * 14, 400);
+            g.fillText(z, mx + mr * 0.9 + i * 36 + k * 30, my - mr * 0.8 - i * 40 - k * 50); g.restore();
+          });
+        }
+      }
 
       // captions and the counter
       const c1 = seg(t, 0.8, 1.6), c1o = seg(t, 2.2, 2.6);
@@ -215,21 +239,6 @@
         rise(g, 'SHEEP COUNTED', 1334, 590, { cap: true, font: FONTS.mono(18), color: DIM, k: seg(t, 2.8, 3.4), out: cOut, stagger: 0.02 });
       }
 
-      // end card: the app icon and the name
-      const ik = E.spring(t - 9.2, 12, 6) * (1 - E.in(seg(t, 11.25, 11.7)));
-      if (ik > 0) {
-        const ix = mix(960, 735, E.io5(seg(t, 9.7, 10.4))), iy = 530, s = 220 * ik;
-        g.save(); g.translate(ix, iy); g.rotate((1 - Math.min(1, ik)) * -0.3);
-        rrect(g, -s / 2, -s / 2, s, s, s * 0.26); g.fillStyle = '#2d2f5e'; g.fill();
-        g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.08)'; g.stroke();
-        moon(g, -s * 0.06, -s * 0.04, s * 0.24, 1);
-        star(g, s * 0.24, -s * 0.22, s * 0.045, 1, 0);
-        star(g, s * 0.2, s * 0.2, s * 0.03, 1, 0);
-        g.restore();
-      }
-      const k = seg(t, END + 0.3, END + 1.0), out = seg(t, 11.1, 11.55);
-      rise(g, 'Hush', 900, 585, { cap: true, font: FONTS.display(150, 800), color: CREAM, k, out, stagger: 0.08, track: -0.03 });
-      rise(g, 'Sleep comes easier.', 906, 650, { cap: true, font: FONTS.serif(40, 300), color: DIM, k: seg(t, END + 0.55, END + 1.25), out, stagger: 0.015 });
     }
   });
 })();
