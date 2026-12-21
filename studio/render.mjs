@@ -160,7 +160,8 @@ async function renderFilm(page, m) {
   await encode(page, m, out, { wav });
   // stories also get a clean plate without their captions
   if (m.kind === '2d') await encode(page, m, P('media/plates', m.id + '.mp4'), { cleanPass: true, label: m.id + ' plate' });
-  await run(FFMPEG, ['-y', '-loglevel', 'error', '-i', out, '-an', '-vf', 'fps=30,scale=960:540:flags=lanczos', ...COLOR, '-c:v', 'libx264', '-preset', 'slow', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', P('media/previews', m.id + '.mp4')]);
+  // tile previews come from the clean picture too: the card sets its own title over them
+  await run(FFMPEG, ['-y', '-loglevel', 'error', '-i', clean(m), '-an', '-vf', 'fps=30,scale=960:540:flags=lanczos', ...COLOR, '-c:v', 'libx264', '-preset', 'slow', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', P('media/previews', m.id + '.mp4')]);
   await poster(m);
   rmSync(wav, { force: true });
   status.delete(m.id);
