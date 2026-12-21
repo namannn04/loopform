@@ -1,0 +1,9 @@
+// Cloudflare Workers static-assets deploy: the site is plain files, no build step.
+{
+  "name": "loopform",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "none"
+  }
+}
