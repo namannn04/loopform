@@ -1,0 +1,10 @@
+# Not part of the public site
+.git
+.gitignore
+.assetsignore
+.nojekyll
+.wrangler
+node_modules
+studio
+README.md
+wrangler.jsonc
