@@ -295,7 +295,8 @@
     'Sculpture': 'Kinetic objects that turn, fold and bloom. Hypnotic loops for openers, ambient screens and social.',
     'Mechanics': 'Satisfying physical systems: cradles, presses and marble runs, with every contact timed to the beat.',
     'Product': 'Hero shots for physical products, with real light, soft shadows and the moment the lid opens.',
-    'Brand': 'Logos and wordmarks built out of solid form, made to sit at the start or end of any film.'
+    'Brand': 'Logos and wordmarks built out of solid form, made to sit at the start or end of any film.',
+    'Stories': 'Short spots in three or four acts, with scene transitions, kinetic type and an end card. Made for launches and ads.'
   };
   $('#servicesGrid').innerHTML = cats.map((cat, i) => {
     const list = CLIPS.filter((c) => c.cat === cat);
