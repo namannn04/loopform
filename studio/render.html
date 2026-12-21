@@ -78,7 +78,7 @@
     window.R = {
       ready,
       meta() {
-        return Studio.films.map((f) => ({ id: f.id, title: f.title, cat: f.cat, dur: f.dur, accent: f.accent, desc: f.desc, tech: f.tech, bpm: f.sound.bpm, style: f.sound.style, poster: f.poster, kind: f.kind || '3d', reel: !!f.reel }));
+        return Studio.films.map((f) => ({ id: f.id, title: f.title, cat: f.cat, dur: f.dur, accent: f.accent, desc: f.desc, tech: f.tech, bpm: f.sound.bpm, style: f.sound.style, poster: f.poster, kind: f.kind || '3d', reel: !!f.reel, crf: f.crf || null }));
       },
       size(w, h) { R0.resize(w, h); },
       frames(id, start, count, fps, q = 0.95, clean = false, vertical = false) {

@@ -193,7 +193,7 @@
   }
 
   add({
-    id: 'ascii', title: 'ASCII', dur: 14, bg: BG, accent: TEAL, poster: 6.2, reel: true,
+    id: 'ascii', title: 'ASCII', dur: 14, bg: BG, accent: TEAL, poster: 6.2, reel: true, crf: 26,
     desc: 'A gyroscope ray-marched in plain JavaScript and printed as characters in a terminal. The columns double, then double again, and finally the characters melt into pixels and the render comes out smooth.',
     tech: 'Code art · JS ray-marching (signed distances) · 10-step character ramp · 80 → 160 → 320 columns · characters to pixels · 14 s, also 9:16',
     sound: { bpm: 100, root: 52, scale: 'minor', style: 'pulse', hits: [
