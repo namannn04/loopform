@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>LOOPFORM studio renderer</title>
+  <!-- Not part of the website. Opened by studio/render.mjs in headless Chrome to draw frames,
+       and usable by hand: open it through a local server and add ?film=<id> to scrub a film. -->
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Manrope:wght@800&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #111; color: #ddd; font: 13px/1.4 system-ui, sans-serif; }
+    canvas { display: block; width: min(100vw, 1280px); height: auto; }
+    .bar { display: flex; gap: 12px; align-items: center; padding: 10px; }
+    input[type=range] { flex: 1; }
+  </style>
+</head>
+<body>
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div class="bar" id="bar" hidden><select id="pick"></select><button id="play">Play</button><input id="scrub" type="range" min="0" max="1" step="0.0001" value="0"><span id="time"></span></div>
+  <script src="../js/config.js"></script>
+  <script src="gl.js"></script>
+  <script src="audio.js"></script>
+  <script src="films/01-sculpture.js"></script>
+  <script src="films/02-mechanics.js"></script>
+  <script src="films/03-product.js"></script>
+  <script src="films/04-brand.js"></script>
+  <script>
+  (function () {
+    const cv = document.getElementById('cv');
+    const R0 = new Studio.Renderer(cv);
+    const jpeg = (q) => cv.toDataURL('image/jpeg', q).slice(23);
+
+    function wavBase64(buf) {
+      const ch = buf.numberOfChannels, n = buf.length, sr = buf.sampleRate;
+      const out = new DataView(new ArrayBuffer(44 + n * ch * 2));
+      const w = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
+      w(0, 'RIFF'); out.setUint32(4, 36 + n * ch * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+      out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, ch, true);
+      out.setUint32(24, sr, true); out.setUint32(28, sr * ch * 2, true); out.setUint16(32, ch * 2, true); out.setUint16(34, 16, true);
+      w(36, 'data'); out.setUint32(40, n * ch * 2, true);
+      const data = []; for (let c = 0; c < ch; c++) data.push(buf.getChannelData(c));
+      let o = 44;
+      for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, data[c][i])); out.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2; }
+      const bytes = new Uint8Array(out.buffer);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+
+    const fonts = ['900 64px Unbounded', '800 64px Unbounded', '800 64px Manrope'];
+    const ready = Promise.all(fonts.map((f) => document.fonts.load(f))).then(() => document.fonts.ready);
+
+    window.R = {
+      ready,
+      meta() {
+        return Studio.films.map((f) => ({ id: f.id, title: f.title, cat: f.cat, dur: f.dur, accent: f.accent, desc: f.desc, tech: f.tech, bpm: f.sound.bpm, style: f.sound.style, poster: f.poster }));
+      },
+      size(w, h) { R0.resize(w, h); },
+      frames(id, start, count, fps, q = 0.95) {
+        const film = Studio.byId(id);
+        const out = [];
+        for (let i = start; i < start + count; i++) { R0.render(film, i / fps); out.push(jpeg(q)); }
+        return out;
+      },
+      reelIds() { const ids = (window.SITE && SITE.reel) || []; const ok = ids.filter((id) => Studio.byId(id)); return ok.length ? ok : Studio.films.map((f) => f.id); },
+      still(id, t, q = 0.9) { R0.render(Studio.byId(id), t); return jpeg(q); },
+      async wav(id) { return wavBase64(await Sound.renderLoop(Studio.byId(id))); }
+    };
+
+    // manual preview mode
+    const qs = new URLSearchParams(location.search);
+    if (qs.has('film')) {
+      const bar = document.getElementById('bar'), pick = document.getElementById('pick'), scrub = document.getElementById('scrub'), time = document.getElementById('time');
+      bar.hidden = false;
+      R0.resize(+qs.get('w') || 960, +qs.get('h') || 540);
+      pick.innerHTML = Studio.films.map((f) => `<option>${f.id}</option>`).join('');
+      pick.value = qs.get('film') || Studio.films[0].id;
+      let playing = false, t0 = 0, last = 0;
+      const draw = (t) => { const f = Studio.byId(pick.value); R0.render(f, t); scrub.value = (t % f.dur) / f.dur; time.textContent = (t % f.dur).toFixed(2) + 's'; last = t; };
+      const loop = (now) => { if (!playing) return; draw((now - t0) / 1000); requestAnimationFrame(loop); };
+      document.getElementById('play').onclick = () => { playing = !playing; t0 = performance.now() - last * 1000; if (playing) requestAnimationFrame(loop); };
+      scrub.oninput = () => { playing = false; draw(+scrub.value * Studio.byId(pick.value).dur); };
+      pick.onchange = () => draw(0);
+      ready.then(() => draw(0));
+    }
+  })();
+  </script>
+</body>
+</html>
