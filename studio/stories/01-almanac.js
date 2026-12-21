@@ -1,4 +1,4 @@
-/* Almanac: one tree through a whole year, inside a round window, for a calendar app. */
+/* Almanac: one tree through a whole year, inside a round window on paper. */
 (function () {
   const { add, seg, E, rng, cmix, mix, clamp, FONTS, circle, rise, shadow } = Story;
 
@@ -239,29 +239,25 @@
 
   add({
     id: 'almanac', title: 'Almanac', dur: 12, bg: '#f1e9dd', accent: '#ff9cb9', poster: 4.2,
-    desc: 'A tree lives a whole year inside a round window: blossom, leaves, a gust of autumn, snow. Then the window shrinks into the logo of a calendar app.',
-    tech: 'Procedural tree · circular season wipes · spring physics · kinetic type · 12 s spot',
+    desc: 'A tree lives a whole year inside a round window: blossom, leaves, a gust of autumn, snow. Then the window closes like an eye.',
+    tech: 'Procedural tree · circular season wipes · spring physics · paper texture · 12 s',
+    paper: 0.45,
     sound: { bpm: 100, root: 62, scale: 'major', style: 'bells', hits: [
       [0.14, 'pop', 0.7, 0], [1.7, 'pop', 0.5, 1], [1.95, 'pop', 0.5, 2], [2.2, 'pop', 0.5, 3],
       [2.65, 'whoosh', 0.6, 0], [3.2, 'chime', 0.8, 1], [5.05, 'whoosh', 0.6, 1], [5.5, 'chime', 0.7, 0],
       [6.5, 'tick', 0.5], [6.8, 'tick', 0.5], [7.1, 'tick', 0.5], [7.45, 'whoosh', 0.7, 1], [7.9, 'chime', 0.8, 3],
-      [9.95, 'whoosh', 0.8, 0], [10.45, 'thock', 0.8, 1], [10.6, 'chime', 0.9, 2], [11.2, 'whoosh', 0.5, 1]] },
+      [10.4, 'whoosh', 0.5, 1], [11.15, 'thock', 0.5, 2]] },
     setup,
     draw(g, t) {
-      // the end: the whole window shrinks into a logo mark, the name rises beside it, then all of it leaves
-      const e = E.io5(seg(t, END, END + 0.8));
-      const gone = E.in(seg(t, 11.25, 11.75));
-      const mark = { x: 620, y: 540 }, sc = mix(1, 0.34, e) * (1 - gone);
-      if (sc > 0.001) {
+      // the end: the window closes from top and bottom, like an eye
+      const close = E.in(seg(t, 10.4, 11.2));
+      if (close < 1) {
         g.save();
-        g.translate(mix(C.x, mark.x, e), mix(C.y, mark.y, e)); g.scale(sc, sc); g.translate(-C.x, -C.y);
+        if (close > 0) { g.beginPath(); g.rect(0, C.y - (R + 300) * (1 - close), 1920, (R + 300) * 2 * (1 - close)); g.clip(); }
         scene(g, t);
         g.restore();
       }
       if (t < END + 0.2) captions(g, t);
-      const k = seg(t, END + 0.55, END + 1.25), out = seg(t, 11.15, 11.6);
-      rise(g, 'Almanac', 790, 575, { cap: true, font: FONTS.display(128, 800), color: INK, k, out, stagger: 0.07, track: -0.04 });
-      rise(g, 'Every season, beautifully planned.', 796, 650, { cap: true, font: FONTS.serif(40, 300), color: '#5d524c', k: seg(t, END + 0.8, END + 1.5), out, stagger: 0.012 });
     }
   });
 })();
