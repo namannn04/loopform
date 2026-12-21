@@ -23,7 +23,9 @@
        setup() { ... },            // optional, runs once (build geometry)
        draw(g, t) { ... },         // g = 2D context on a 1920×1080 stage
        overlay(g, t) { ... },      // optional: drawn last, never motion-blurred (type, counters)
-       blur: { n, shutter }        // optional: motion blur, n exposures across `shutter` frames
+       blur: { n, shutter },       // optional: motion blur, n exposures across `shutter` frames
+       reel: true                  // optional: also render a 1080×1920 vertical cut; draw(g, t, stage)
+                                   // then gets stage = { W: 1080, H: 1920, vertical: true } and must lay out for it
      });
 ================================================================== */
 window.Story = (function () {
@@ -137,18 +139,19 @@ window.Story = (function () {
     constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false }); }
     resize(w, h) { this.cv.width = w; this.cv.height = h; }
     /** one clean exposure of the film at time t into context g */
-    expose(g, film, t) {
+    expose(g, film, t, st = api.stage) {
       const cv = g.canvas;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       g.fillStyle = film.bg; g.fillRect(0, 0, cv.width, cv.height);
-      g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+      g.setTransform(cv.width / st.W, 0, 0, cv.height / st.H, 0, 0);
       g.lineCap = 'round'; g.lineJoin = 'round';
-      g.save(); film.draw(g, ((t % film.dur) + film.dur) % film.dur); g.restore();
+      g.save(); film.draw(g, ((t % film.dur) + film.dur) % film.dur, st); g.restore();
     }
-    render(film, t, clean = false) {
+    render(film, t, clean = false, vertical = false) {
       const g = this.g, cv = this.cv;
       api.clean = clean;
+      api.stage = vertical ? { W: 1080, H: 1920, vertical: true } : { W, H, vertical: false };
       if (!film._ready) { if (film.setup) film.setup(); film._ready = true; }
       t = ((t % film.dur) + film.dur) % film.dur;
       if (film.blur) {
@@ -167,8 +170,8 @@ window.Story = (function () {
       } else this.expose(g, film, t);
       // type and counters go on top, sharp, outside the motion blur
       if (film.overlay) {
-        g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-        g.save(); film.overlay(g, t); g.restore();
+        g.setTransform(cv.width / api.stage.W, 0, 0, cv.height / api.stage.H, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        g.save(); film.overlay(g, t, api.stage); g.restore();
       }
       // grain: a fixed tile, offset every frame, mixed in very lightly
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -180,6 +183,6 @@ window.Story = (function () {
     }
   }
 
-  const api = { W, H, add, Renderer, clamp, mix, seg, E, rng, hex, cmix, ramp, FONTS, circle, rrect, shadow, rise, text, clean: false };
+  const api = { W, H, add, Renderer, clamp, mix, seg, E, rng, hex, cmix, ramp, FONTS, circle, rrect, shadow, rise, text, clean: false, stage: { W, H, vertical: false } };
   return api;
 })();
