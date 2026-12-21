@@ -1,5 +1,6 @@
-/* Orbit: one shape that keeps becoming the next, for a music app.
-   A record → Saturn's rings → a waveform → a play button → the logo. */
+/* Orbit: one shape that keeps becoming the next.
+   A dot → a record → Saturn's rings → a waveform → a play button, which is pressed, pauses,
+   and shrinks back into the dot the film began with. */
 (function () {
   const { add, seg, E, rng, cmix, mix, clamp, FONTS, circle, rise, rrect, shadow } = Story;
 
@@ -88,13 +89,13 @@
   }
 
   add({
-    id: 'orbit', title: 'Orbit', dur: 12, bg: BG, accent: BUTTER, poster: 3.4,
-    desc: 'One shape keeps becoming the next: a spinning record tilts into Saturn, its rings flatten into a waveform, the waveform folds into a play button, and the button becomes the logo of a music app.',
-    tech: 'Shape morphs · conic sheen · split-depth rings · beat-locked waveform · 12 s spot',
+    id: 'orbit', title: 'Orbit', dur: 10, bg: BG, accent: BUTTER, poster: 3.4,
+    desc: 'One shape keeps becoming the next: a dot grows into a spinning record, the record tilts into Saturn, its rings flatten into a waveform, the waveform folds into a play button. Press it, it pauses, and shrinks back into the dot it started from.',
+    tech: 'Shape morphs · conic sheen · split-depth rings · beat-locked waveform · player-style track notes · 10 s loop',
     sound: { bpm: 120, root: 57, scale: 'dorian', style: 'pulse', hits: [
       [0.3, 'pop', 0.7, 1], [1.5, 'tick', 0.8], [1.55, 'thock', 0.5, 2], [2.5, 'whoosh', 0.7, 0], [3.0, 'chime', 0.7, 2],
       [4.5, 'whoosh', 0.6, 1], [5.0, 'tick', 0.6], [6.6, 'whoosh', 0.6, 0], [7.35, 'pop', 0.8, 2], [7.95, 'thock', 0.9, 0],
-      [8.5, 'whoosh', 0.6, 1], [9.0, 'chime', 0.9, 3], [11.15, 'whoosh', 0.5, 1]] },
+      [8.15, 'clack', 0.6, 1], [8.7, 'whoosh', 0.6, 1], [9.35, 'pop', 0.6, 0]] },
     setup,
     draw(g, t) {
       const beat = (x) => Math.pow(1 - ((x * 2) % 1), 3);   // 0..1 kick on every beat at 120 bpm
@@ -140,36 +141,41 @@
         if (fold < 0.3) circle(g, mix(BAR_X0, BAR_X1, head), C.y, 22 * E.spring(t - 5.0, 14, 6) * (1 - fold / 0.3), BUTTER);
       }
 
-      /* act 4 — a play button (7.0 → 8.5), act 5 — the logo */
+      /* act 4 — a play button (7.0 → 8.5): pressed, it pauses, then shrinks back into the opening dot */
       const btn = E.spring(t - 7.05, 12, 6);
       const press = t > 7.9 ? Math.exp(-6 * (t - 7.9)) * Math.sin((t - 7.9) * 18) * 0.12 : 0;
-      const toLogo = E.io5(seg(t, 8.4, 9.2));
-      const gone = E.in(seg(t, 11.2, 11.65));
+      const toDot = E.io5(seg(t, 8.6, 9.35));
+      const toLogo = 0, gone = E.in(seg(t, 9.75, 10));
       if (btn > 0 && gone < 1) {
-        const bx = mix(C.x, 760, toLogo), br = mix(160, 112, toLogo) * btn * (1 - press) * (1 - gone);
+        const bx = C.x, br = mix(160 * btn * (1 - press), 14, toDot) * (1 - gone);
         // ripples from the press
         [0, 0.18].forEach((d) => { const rk = seg(t, 7.9 + d, 8.8 + d); if (rk > 0 && rk < 1) { g.beginPath(); g.arc(bx, C.y, br + E.out(rk) * 260, 0, Math.PI * 2); g.lineWidth = 6 * (1 - rk); g.strokeStyle = CREAM; g.globalAlpha = 1 - rk; g.stroke(); g.globalAlpha = 1; } });
         shadow(g, bx, C.y + br + 22, br * 0.9, 20, 0.14 * btn);
-        circle(g, bx, C.y, br, CREAM);
-        play(g, bx + 6 * (1 - toLogo), C.y, E.spring(t - 7.3, 16, 6) * (1 - E.in(seg(t, 8.4, 8.8))) * (br / 160), 0);
-        // the logo: a little planet with its ring drawn on
-        const lp = E.spring(t - 8.75, 13, 6);
-        if (lp > 0) {
-          circle(g, bx, C.y, 44 * lp * (1 - gone), BG);
-          const rk = E.io(seg(t, 8.9, 9.5));
-          g.save(); g.translate(bx, C.y); g.rotate(-0.4); g.scale(1, 0.32);
-          g.beginPath(); g.ellipse(0, 0, 82, 82, 0, Math.PI * 0.05, Math.PI * 0.05 + Math.PI * 1.9 * rk); g.lineWidth = 12 / 0.32 * 0.6; g.strokeStyle = BG; g.stroke();
+        circle(g, bx, C.y, br, cmix(CREAM, INK, toDot));
+        // play turns into pause when pressed
+        const icon = E.spring(t - 7.3, 16, 6) * (1 - E.in(seg(t, 8.6, 8.95))) * (br / 160);
+        const toPause = E.io(seg(t, 7.95, 8.25));
+        if (icon > 0.01) {
+          g.save(); g.translate(bx + 6 * (1 - toPause), C.y); g.scale(icon, icon);
+          if (toPause < 1) { g.globalAlpha = 1 - toPause; play(g, 0, 0, 1, 0); g.globalAlpha = 1; }
+          if (toPause > 0) { g.globalAlpha = toPause; g.fillStyle = BG; rrect(g, -32, -40 * toPause, 22, 80 * toPause, 8); g.fill(); rrect(g, 10, -40 * toPause, 22, 80 * toPause, 8); g.fill(); g.globalAlpha = 1; }
           g.restore();
         }
       }
 
       /* captions */
-      const cap = (str, a, b, x = 590, y = 560, align = 'right') => rise(g, str, x, y, { cap: true, font: FONTS.serif(92, 300), color: INK, k: seg(t, a, a + 0.7), out: seg(t, b, b + 0.4), align, stagger: 0.045 });
-      cap('Press play.', 0.7, 2.25);
-      cap('Drift off.', 2.9, 4.35);
-      cap('Feel every beat.', 5.0, 6.45, 960, 300, 'center');
-      rise(g, 'Orbit', 920, 585, { cap: true, font: FONTS.display(150, 800), color: INK, k: seg(t, 9.0, 9.7), out: seg(t, 11.05, 11.5), stagger: 0.08, track: -0.03 });
-      rise(g, 'Music that comes back around.', 926, 650, { cap: true, font: FONTS.serif(40, 300), color: INK, k: seg(t, 9.25, 9.95), out: seg(t, 11.05, 11.5), stagger: 0.012 });
+      const note = (str, a, b) => rise(g, str, 150, 170, { cap: true, font: FONTS.mono(22, 500), color: INK, k: seg(t, a, a + 0.4), out: seg(t, b, b + 0.3), stagger: 0.02 });
+      note('A1  \u2014  the record', 0.5, 2.5);
+      note('A2  \u2014  out past saturn', 2.8, 4.6);
+      note('A3  \u2014  every beat', 4.9, 6.8);
+      note('A4  \u2014  pause', 7.95, 9.4);
+      if (!Story.clean) {
+        const k = seg(t, 0.3, 0.8) * (1 - seg(t, 9.4, 9.8));
+        g.save(); g.globalAlpha = k; g.fillStyle = 'rgba(31,26,36,.18)'; g.fillRect(150, 196, 360, 3); g.fillStyle = INK; g.fillRect(150, 196, 360 * Math.min(1, t / 8), 3);
+        g.font = FONTS.mono(18, 500); g.fillText('0:' + String(Math.floor(Math.min(t, 8))).padStart(2, '0'), 530, 202);
+        g.restore();
+      }
+
     }
   });
 })();
