@@ -86,6 +86,17 @@ window.Sound = (function () {
       env(gg, t, 0.002, 0.3 * g, 0.1); o.connect(gg); gg.connect(bus); o.start(t); o.stop(t + 0.15);
     },
     tick(bus, t, g) { osc(bus, t, 'square', 3200, 0.05 * g, 0.0005, 0.02, 7000); },
+    // an airy sweep for scene changes; v = 1 sweeps down instead of up
+    whoosh(bus, t, g, v) {
+      const s = ac.createBufferSource(); s.buffer = noise;
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
+      const [a, b] = v ? [2600, 380] : [380, 2600];
+      f.frequency.setValueAtTime(a, t); f.frequency.exponentialRampToValueAtTime(b, t + 0.45);
+      const gg = ac.createGain(); gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(0.32 * g, t + 0.22); gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      s.connect(f); f.connect(gg); gg.connect(bus); s.start(t, h(t * 3.1) * 0.3); s.stop(t + 0.6);
+    },
+    // a small glass bell; v picks the note
+    chime(bus, t, g, v) { const f = [1046.5, 1318.5, 1568, 2093][v % 4]; bell(bus, t, f, 0.07 * g); bell(bus, t + 0.09, f * 1.5, 0.035 * g); },
     boom(bus, t, g) { kick(bus, t, 1.3 * g); osc(bus, t, 'sine', 55, 0.5 * g, 0.01, 1.1); }
   };
 
