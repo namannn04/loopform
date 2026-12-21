@@ -1,10 +1,10 @@
-# Loopform: 3D motion loops
+# Loopform: 3D motion loops and story spots
 
-A portfolio site for **15 original 3D motion films**, in four disciplines: Sculpture, Mechanics, Product and Brand.
+A portfolio site for **19 original motion films**: 15 seamless 3D loops in four disciplines (Sculpture, Mechanics, Product, Brand), and 4 **Stories**, short spots in three or four acts with scene transitions, kinetic type and an end card.
 
 Every film shares one **house look**: soft clay-like materials, a studio floor that melts into an endless backdrop, one key light with soft shadows, ambient occlusion, the same lens, tone curve and grain. Every film is also a **seamless loop**, so the last frame flows straight into the first, and its soundtrack loops with it.
 
-The site plays ordinary **MP4 video files** (`media/`). Each film is written as a ray-marched GLSL scene in `studio/films/` and rendered to video with a score composed and synthesised for it. Nothing is stock, and anything can be re-rendered.
+The site plays ordinary **MP4 video files** (`media/`). Each loop is written as a ray-marched GLSL scene in `studio/films/`, each story as a Canvas 2D scene in `studio/stories/`, and both are rendered to video with a score composed and synthesised for them. Nothing is stock, and anything can be re-rendered.
 
 ## Run it locally
 
@@ -39,6 +39,10 @@ The studio name is also sculpted inside the **Relief** film. If you change `bran
 | conveyor | Wrapped | Product |
 | mark | Mark | Brand |
 | emboss | Relief | Brand |
+| almanac | Almanac | Stories: a tree through four seasons in a round window, for a calendar app |
+| hush | Hush | Stories: counting sheep on a tiny planet, for a sleep app |
+| orbit | Orbit | Stories: record → Saturn → waveform → play button, for a music app |
+| postmark | Postmark | Stories: an envelope opened into an invitation and folded into a paper plane |
 
 ## What's on the page
 
@@ -60,6 +64,7 @@ film's frame then fades into the page, so the objects look like they sit on the 
 |---|---|---|
 | `media/clips/<id>.mp4` | full film | 1920×1080 · 60 fps · H.264 + AAC |
 | `media/previews/<id>.mp4` | tile preview (and Featured on phones) | 960×540 · 30 fps · silent |
+| `media/plates/<id>.mp4` | stories only: the film without its captions, for the hero reel and Featured | 1920×1080 · 60 fps · silent |
 | `media/posters/<id>.jpg` | still | 1280×720 |
 | `media/reel.mp4` | hero showreel | 1600×900 · 60 fps · silent |
 | `js/catalog.js` | titles, descriptions, durations, room colours | generated |
@@ -72,12 +77,15 @@ Needs **Node 18+**, **Google Chrome** and **ffmpeg** (with libx264).
 node studio/render.mjs                  # all films + reel + catalog
 node studio/render.mjs cradle bloom     # only some films (reel and catalog are rebuilt too)
 node studio/render.mjs --reel           # only the showreel and catalog
+node studio/render.mjs --posters        # re-cut every poster from the masters (+ reel, catalog)
 WORKERS=4 FFMPEG=/path/to/ffmpeg CHROME=/path/to/chrome node studio/render.mjs
 ```
 
 The script starts a few headless Chrome workers that ray-march every frame of `studio/render.html` at 1920×1080 with WebGL2. Without a usable GPU, Chrome falls back to its SwiftShader software renderer, which takes about 1 s a frame per worker. It renders each film's score offline with Web Audio and pipes both into ffmpeg. The showreel is then cut from the finished masters.
 
 To scrub a film by hand, serve the folder and open `studio/render.html?film=cradle`.
+
+Stories are drawn with Canvas 2D (`studio/story.js`), so they render in under a minute each. Every story is rendered twice: the master with its captions, and a clean plate without them (`media/plates/`). The site uses the plate wherever it sets its own type over the film. Story rules: the edges of the frame stay the film's paper colour, the action stays near the middle, and every story starts and ends on bare paper. To add one, write a `Story.add({ id, title, dur, bg, ..., draw(g, t) })` file in `studio/stories/`, add its `<script>` tag to `studio/render.html`, and mark captions with `rise(..., { cap: true })`.
 
 ### Add a new film
 
