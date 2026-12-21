@@ -224,8 +224,8 @@
 
   add({
     id: 'hello', title: 'Hello', dur: 14, bg: BG, accent: PINK, poster: 4.3, reel: true, crf: 26,
-    desc: 'A dandelion grown from 1,100 seeds, each one "hello" in one of 104 languages. They fly in and settle on the head, the big ones glow past, the wind takes them, and they land as the words "hello, world".',
-    tech: 'Code art · 1,400 text particles on a Fibonacci sphere · depth-sorted 3D · wind curl · particles to type · live terminal log · 14 s, also 9:16',
+    desc: 'A dandelion grown from 1,100 seeds, each one "hello" in one of 106 languages. They fly in and settle on the head, the big ones glow past, the wind takes them, and they land as the words "hello, world".',
+    tech: 'Code art · 1,100 text particles on a Fibonacci sphere · depth-sorted 3D · wind curl · particles to type · live terminal log · 14 s, also 9:16',
     blur: { n: 3, shutter: 0.5 },
     sound: { bpm: 84, root: 57, scale: 'major', style: 'ambient', hits: [
       ...Array.from({ length: 13 }, (_, i) => [0.36 + i * 0.046, 'key', 0.35, i % 3]), [1.0, 'whoosh', 0.5, 0], [2.95, 'chime', 0.6, 0],
