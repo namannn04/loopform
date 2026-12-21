@@ -183,6 +183,6 @@ window.Story = (function () {
     }
   }
 
-  const api = { W, H, add, Renderer, clamp, mix, seg, E, rng, hex, cmix, ramp, FONTS, circle, rrect, shadow, rise, text, clean: false, stage: { W, H, vertical: false } };
+  const api = { W, H, add, Renderer, clamp, mix, seg, E, rng, hex, cmix, ramp, FONTS, circle, rrect, shadow, rise, text, clean: false, stage: { W, H, vertical: false }, pending: [] };   // pending: promises the renderer waits for (images)
   return api;
 })();
