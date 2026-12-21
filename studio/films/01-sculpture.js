@@ -52,6 +52,7 @@ vec3 albedo(float id, vec3 p, vec3 n, inout float rough, inout float spec){
     id: 'gyro', title: 'Gyro', cat: 'Sculpture', dur: 8, bg: 'dusk', accent: '#3ef0c4', poster: 2.3,
     desc: 'A working gimbal: each ring turns on the axle that holds it, around a glossy core. Every ring finishes a whole number of turns, so the loop never shows a seam.',
     tech: 'Nested rotations · glossy fresnel · seamless loop',
+    look: { focus: 6.95, dof: 0.38, shake: 0.012, gloss: 0.3, ca: 0.5 },
     sound: { bpm: 120, root: 45, scale: 'dorian', style: 'bells', hits: [] },
     glsl: `
 #define KEY normalize(vec3(-.6, .85, .35))
@@ -89,12 +90,15 @@ void camera(out vec3 ro, out vec3 ta, out float fl){
   fl = 2.2;
 }
 vec3 albedo(float id, vec3 p, vec3 n, inout float rough, inout float spec){
-  if (id < 1.5) { rough = .3; spec = .7; return P_MINT; }
-  if (id < 2.5) { rough = .3; spec = .7; return P_VIOLET; }
-  if (id < 3.5) { rough = .3; spec = .7; return P_PINK; }
-  if (id < 4.5) { rough = .25; spec = .9; return vec3(.55); }
-  if (id < 5.5) { rough = .08; spec = 1.2; return P_WHITE * .9; }
-  rough = .2; spec = .8; return P_BUTTER;
+  // three polished brass rings of slightly different alloys
+  if (id < 1.5) { gMetal = 1.; rough = .05; spec = 1.2; return vec3(1., .78, .4); }
+  if (id < 2.5) { gMetal = 1.; rough = .08; spec = 1.2; return vec3(.98, .66, .45); }
+  if (id < 3.5) { gMetal = 1.; rough = .05; spec = 1.2; return vec3(.95, .86, .6); }
+  // stand: blackened steel
+  if (id < 4.5) { gMetal = 1.; rough = .25; spec = 1.; return vec3(.22, .22, .25); }
+  // the core: mirror chrome
+  if (id < 5.5) { gMetal = 1.; rough = .02; spec = 1.2; return vec3(.94); }
+  gMetal = 1.; rough = .1; spec = 1.; return vec3(1., .82, .45);
 }`
   });
 })();

@@ -9,8 +9,9 @@
   const cradleHits = Array.from({ length: 16 }, (_, k) => [k * 0.5, 'clack', 0.9, k % 2]);
   S.add({
     id: 'cradle', title: 'Cradle', cat: 'Mechanics', dur: 8, bg: 'peach', accent: '#ff6a4d', poster: 1.25,
-    desc: 'Five clay spheres on a steel frame. Every clack lands on the beat, so the cradle is also the drummer.',
-    tech: 'Pendulum motion · sound locked to contact · seamless loop',
+    desc: 'Five chrome spheres on a steel frame over a walnut base. Every clack lands on the beat, so the cradle is also the drummer.',
+    tech: 'Pendulum motion · traced chrome reflections · studio softboxes · depth of field · handheld camera · seamless loop',
+    look: { focus: 6.75, dof: 0.32, shake: 0.012, gloss: 0.22, ca: 0.5 },
     sound: { bpm: 120, root: 53, scale: 'minor', style: 'lofi', hits: cradleHits },
     frame(t, u, A) {
       const T = 1.0, th0 = 0.62;
@@ -51,15 +52,18 @@ void camera(out vec3 ro, out vec3 ta, out float fl){
   fl = 2.15;
 }
 vec3 albedo(float id, vec3 p, vec3 n, inout float rough, inout float spec){
-  rough = .22; spec = .9;
-  if (id < 1.5) return P_CORAL;
-  if (id < 2.5) return P_PINK;
-  if (id < 3.5) return P_BUTTER;
-  if (id < 4.5) return P_MINT;
-  if (id < 5.5) return P_COBALT;
-  if (id < 6.5) { rough = .6; spec = .3; return P_WHITE * .9; }
-  if (id < 7.5) { rough = .25; spec = 1.; return vec3(.32); }
-  rough = .5; spec = .2; return vec3(.15);
+  // five polished chrome balls
+  if (id < 5.5) { gMetal = 1.; rough = .03; spec = 1.2; return vec3(.93, .93, .95); }
+  // walnut base under a clear lacquer: growth rings warped by noise
+  if (id < 6.5) {
+    gCoat = 1.; rough = .35; spec = .5;
+    float r = length(p.xy * vec2(1., 6.) + vec2(0., 3.)) * 9. + vnoise(p.xz * vec2(3., 18.)) * 3.;
+    float ring = .5 + .5 * sin(r);
+    return mix(vec3(.16, .08, .04), vec3(.33, .18, .09), ring * .8 + .2 * vnoise(p.xz * 40.));
+  }
+  // brushed steel frame
+  if (id < 7.5) { gMetal = 1.; rough = .1; spec = 1.; return vec3(.62, .63, .66); }
+  rough = .5; spec = .2; return vec3(.12);
 }`
   });
 
