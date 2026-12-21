@@ -167,7 +167,7 @@
   roomsEl.style.setProperty('--n', feat.length);
   roomsEl.style.setProperty('--len', Math.max(...feat.map((c) => c.title.length)));
   $('#roomTotal').textContent = pad(feat.length);
-  $('#roomsMedia').innerHTML = feat.map((c) => `<video muted loop playsinline preload="none" poster="${c.poster}" data-src="${small ? c.preview : c.src}" aria-hidden="true"></video>`).join('');
+  $('#roomsMedia').innerHTML = feat.map((c) => `<video muted loop playsinline preload="none" poster="${c.poster}" data-src="${small ? c.preview : c.plate || c.src}" aria-hidden="true"></video>`).join('');
   $('#roomsTitles').innerHTML = feat.map((c) => `<h3>${esc(c.title)}</h3>`).join('');
   $('#roomsNav').innerHTML = feat.map((c, i) => `<li><button type="button" data-i="${i}">${esc(c.title)}</button></li>`).join('')
     + `<li class="rooms-nav-count" aria-hidden="true"><b>01</b> / ${pad(feat.length)}</li>`;
