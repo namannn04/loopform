@@ -42,11 +42,16 @@ The studio name is also sculpted inside the **Relief** film. If you change `bran
 
 ## What's on the page
 
-- **Hero**: a full-bleed showreel (`media/reel.mp4`) cut from the films, with clickable chapters.
-- **Showcase**: a big player with a playlist that auto-advances while it's on screen.
-- **Library**: every film with discipline filters. Previews play on hover (desktop) or when a card is centred on screen (phones).
-- **Services**: the four disciplines. Each one jumps to the filtered library.
-- **Player**: plays the full 1080p60 film with sound and has its own controls (scrubbing, frame stepping, speed, auto-next, mute, fullscreen, MP4 download), keyboard shortcuts and shareable links (`#film/cradle`).
+The page has no fixed background colour. Every film was rendered on a flat studio backdrop, and
+the page paints itself in that backdrop colour (its *room*) whenever the film is on screen. The
+film's frame then fades into the page, so the objects look like they sit on the page itself.
+
+- **Hero**: the showreel (`media/reel.mp4`) with clickable chapters. The page changes colour with every cut.
+- **Featured**: one full-screen room per film in the Showcase playlist (`js/config.js`). Scrolling moves from room to room.
+- **Library**: every film as a tile in its own colour, in a bento layout, with discipline filters. Previews play on hover (desktop) or when a tile is centred on screen (phones).
+- **Services**: the four disciplines as big rows on a dark room. Each one jumps to the filtered library.
+- **Contact**: painted in the Relief film's colour, so the wordmark rises out of the page.
+- **Player**: opens in the film's own colour and plays the full 1080p60 film with sound. It has its own controls (scrubbing, frame stepping, speed, auto-next, mute, fullscreen, MP4 download), keyboard shortcuts and shareable links (`#film/cradle`).
 - Fully responsive (phone → desktop) with a mobile menu. Respects `prefers-reduced-motion`.
 
 ## Media files
@@ -54,10 +59,10 @@ The studio name is also sculpted inside the **Relief** film. If you change `bran
 | path | what | format |
 |---|---|---|
 | `media/clips/<id>.mp4` | full film | 1920×1080 · 60 fps · H.264 + AAC |
-| `media/previews/<id>.mp4` | card/showcase preview | 960×540 · 30 fps · silent |
+| `media/previews/<id>.mp4` | tile preview (and Featured on phones) | 960×540 · 30 fps · silent |
 | `media/posters/<id>.jpg` | still | 1280×720 |
 | `media/reel.mp4` | hero showreel | 1600×900 · 60 fps · silent |
-| `js/catalog.js` | titles, descriptions, durations | generated |
+| `js/catalog.js` | titles, descriptions, durations, room colours | generated |
 
 ## Re-render the videos (the studio)
 
