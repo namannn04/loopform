@@ -24,8 +24,9 @@
   })();
   S.add({
     id: 'keys', title: 'Keystroke', cat: 'Product', dur: 8, bg: 'peach', accent: '#ff6a4d', poster: 1.07,
-    desc: 'A hero shot for a keyboard that does not exist. Every keystroke you see is a note you hear, typed in a loose 16th-note groove.',
-    tech: 'Per-key timing shared by picture and sound · seamless loop',
+    desc: 'A hero shot for a keyboard that does not exist: an anodised aluminium case and satin keycaps. Every keystroke you see is a note you hear, typed in a loose 16th-note groove.',
+    tech: 'Per-key timing shared by picture and sound · traced reflections · shallow depth of field · handheld camera · seamless loop',
+    look: { focus: 6.55, dof: 0.55, shake: 0.01, gloss: 0.18, ca: 0.5 },
     sound: { bpm: 120, root: 48, scale: 'dorian', style: 'lofi', hits: keyHits },
     frame(t, u, A) {
       taps.forEach((list, k) => {
@@ -69,9 +70,9 @@ void camera(out vec3 ro, out vec3 ta, out float fl){
   fl = 1.95;
 }
 vec3 albedo(float id, vec3 p, vec3 n, inout float rough, inout float spec){
-  if (id > 99.5) { rough = .35; spec = .6; return P_DUSK; }
+  if (id > 99.5) { gMetal = 1.; rough = .28; spec = 1.; return vec3(.36, .37, .44); }   // anodised aluminium
   float k = id - 1.;
-  rough = .55; spec = .35;
+  rough = .45; spec = .45; gCoat = .35;                                                   // satin keycaps
   if (k == 3.) return P_MINT;
   if (k == 59. || k == 47.) return P_CORAL;
   if (k == 48. || k == 36. || k == 24. || k == 12. || k == 0.) return P_LILAC;
@@ -82,8 +83,9 @@ vec3 albedo(float id, vec3 p, vec3 n, inout float rough, inout float spec){
   /* ---------------------------------------------------------------- */
   S.add({
     id: 'pods', title: 'Pods', cat: 'Product', dur: 8, bg: 'sky', accent: '#3ef0c4', poster: 3.6,
-    desc: 'An earbud case flips open, the buds lift out on an invisible magnet, turn to camera, then click home and the lid snaps shut.',
-    tech: 'Hinged lid · constructive solids · seamless loop',
+    desc: 'A glossy earbud case flips open, the buds lift out on an invisible magnet, turn to camera, then click home and the lid snaps shut.',
+    tech: 'Hinged lid · constructive solids · lacquer and metal reflections · depth of field · handheld camera · seamless loop',
+    look: { focus: 5.35, dof: 0.4, shake: 0.01, gloss: 0.25, ca: 0.5 },
     sound: { bpm: 120, root: 57, scale: 'major', style: 'bells', hits: [[0.45, 'pop', 0.8, 0], [6.55, 'tick', 0.9, 0], [7.15, 'pop', 0.7, 1]] },
     frame(t, u, A) {
       const open = eback((u - 0.04) / 0.12, 1.2) * (1 - eio((u - 0.8) / 0.1));
@@ -128,10 +130,10 @@ void camera(out vec3 ro, out vec3 ta, out float fl){
   fl = 2.15;
 }
 vec3 albedo(float id, vec3 p, vec3 n, inout float rough, inout float spec){
-  if (id < 1.5) { rough = .35; spec = .6; return p.y > SPLIT - .06 ? P_PLUM : P_CORAL; }
-  if (id < 2.5) { rough = .35; spec = .6; return P_CORAL; }
-  if (id < 3.5) { rough = .15; spec = 1.1; return P_WHITE * .94; }
-  rough = .3; spec = .5; return P_MINT * 1.4;
+  if (id < 1.5) { gCoat = 1.; rough = .2; spec = .9; return p.y > SPLIT - .06 ? P_PLUM : P_CORAL; }
+  if (id < 2.5) { gCoat = 1.; rough = .2; spec = .9; return P_CORAL; }
+  if (id < 3.5) { gCoat = 1.; rough = .1; spec = 1.1; return P_WHITE * .94; }
+  gMetal = 1.; rough = .15; spec = 1.; return vec3(.55, .95, .85);
 }`
   });
 
