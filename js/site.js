@@ -70,7 +70,15 @@
   $$('[data-site="brand-title"]').forEach((e) => (e.textContent = brandTitle));
   $$('[data-site="location"]').forEach((e) => (e.textContent = SITE.location || ''));
   $$('[data-site="status"]').forEach((e) => (e.textContent = SITE.status || 'Booking projects for 2026'));
-  if (SITE.email) $$('[data-site="email"]').forEach((e) => { e.href = 'mailto:' + SITE.email; e.textContent = SITE.email; });
+  const contact = SITE.contact || SITE.email;
+  if (contact) {
+    const mail = contact.includes('@'), label = contact.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    $$('[data-site="contact"]').forEach((e) => {
+      e.textContent = label;
+      e.href = mail ? 'mailto:' + contact : 'https://' + label;
+      if (!mail) { e.target = '_blank'; e.rel = 'noopener'; }
+    });
+  }
   $('#socials').innerHTML = (SITE.socials || []).map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join('');
   $('#year').textContent = new Date().getFullYear();
   document.title = `${brandTitle}: motion design studio`;

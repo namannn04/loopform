@@ -16,7 +16,7 @@ To deploy, push to GitHub and turn on **Settings → Pages → Deploy from branc
 
 ## Make it yours
 
-Edit **`js/config.js`**: studio name, status line, email, location, socials, which films are in the hero reel, and which are in the Showcase playlist. Then update the `<title>` and OG tags in `index.html`.
+Edit **`js/config.js`**: studio name, status line, contact (an email or a website), location, socials, which films are in the hero reel, and which are in the Showcase playlist. Then update the `<title>` and OG tags in `index.html`.
 
 The studio name is also sculpted inside the **Relief** film. If you change `brand`, re-render it with `node studio/render.mjs emboss`.
 
