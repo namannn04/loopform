@@ -6,7 +6,8 @@
 
    style  picks the groove and instruments (see STYLES).
    hits   are foley events locked to the picture: [seconds, type, gain, variant]
-          types: clack, thock, squish, key, pop, tick, boom.
+          types: clack, thock, squish, key, pop, tick, boom, whoosh, chime,
+                 riser (builds for 1 s, lands at t + 1), impact, glitch, notif, click, tapestop.
 
    renderLoop() renders one loop and folds the tail of the last notes
    back onto the start, so the audio loops as seamlessly as the picture.
@@ -21,7 +22,9 @@ window.Sound = (function () {
     bells:   { kick: [], rim: [], hat: null, bass: [0], prog: [0, 3, 5, 4], pad: 0.07, lead: 'bells' },
     lofi:    { kick: [0, 7, 10], rim: [4, 12], hat: 'off8', bass: [0, 10], prog: [0, 5, 3, 4], pad: 0, keys: true, lead: null },
     pulse:   { kick: [0, 4, 8, 12], rim: [], clap: [4, 12], hat: '16', bass: [2, 6, 10, 14], prog: [0, 3, 5, 4], pad: 0.035, lead: 'pluck' },
-    ambient: { kick: [], rim: [], hat: null, bass: [0], prog: [0, 5, 3, 6], pad: 0.09, lead: 'sparse' }
+    ambient: { kick: [], rim: [], hat: null, bass: [0], prog: [0, 5, 3, 6], pad: 0.09, lead: 'sparse' },
+    // edit-style: a half-time trap groove with an 808, rolls on the hats, a plucked hook
+    hype:    { kick: [0, 3, 7, 10], rim: [], clap: [8], hat: 'trap', bass: [0, 3, 7, 10], prog: [0, 5, 3, 4], pad: 0.025, lead: 'pluck', sub: true }
   };
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const h = (n) => { const x = Math.sin(n * 91.3 + 7.1) * 43758.5453; return x - Math.floor(x); };
@@ -97,7 +100,41 @@ window.Sound = (function () {
     },
     // a small glass bell; v picks the note
     chime(bus, t, g, v) { const f = [1046.5, 1318.5, 1568, 2093][v % 4]; bell(bus, t, f, 0.07 * g); bell(bus, t + 0.09, f * 1.5, 0.035 * g); },
-    boom(bus, t, g) { kick(bus, t, 1.3 * g); osc(bus, t, 'sine', 55, 0.5 * g, 0.01, 1.1); }
+    boom(bus, t, g) { kick(bus, t, 1.3 * g); osc(bus, t, 'sine', 55, 0.5 * g, 0.01, 1.1); },
+    // noise and a tone rising for a second; lands at t + 1
+    riser(bus, t, g) {
+      const s = ac.createBufferSource(); s.buffer = noise; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.5;
+      f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(7000, t + 1);
+      const gg = ac.createGain(); gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(0.28 * g, t + 0.95); gg.gain.exponentialRampToValueAtTime(0.0001, t + 1.02);
+      s.connect(f); f.connect(gg); gg.connect(bus); s.start(t); s.stop(t + 1.05);
+      const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(880, t + 1);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+      og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.05 * g, t + 0.95); og.gain.exponentialRampToValueAtTime(0.0001, t + 1.02);
+      o.connect(lp); lp.connect(og); og.connect(bus); o.start(t); o.stop(t + 1.05);
+    },
+    // a cinematic hit: sub drop, body and a long airy crash
+    impact(bus, t, g) {
+      kick(bus, t, 1.5 * g);
+      const o = ac.createOscillator(), og = ac.createGain();
+      o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.9);
+      env(og, t, 0.004, 0.55 * g, 1.2); o.connect(og); og.connect(bus); o.start(t); o.stop(t + 1.3);
+      noiseHit(bus, t, 'highpass', 3000, 0.22 * g, 1.4, 0.7); noiseHit(bus, t, 'lowpass', 600, 0.35 * g, 0.25);
+    },
+    // digital stutter: square blips at random pitches
+    glitch(bus, t, g, v) { for (let i = 0; i < 6; i++) osc(bus, t + i * 0.022, 'square', 200 + h(t * 7 + i + v) * 2400, 0.045 * g, 0.001, 0.018, 6000); noiseHit(bus, t, 'bandpass', 5000, 0.2 * g, 0.08, 4); },
+    // a phone notification: two bright notes
+    notif(bus, t, g, v) { const f = [1318.5, 1568, 1760][v % 3]; osc(bus, t, 'sine', f, 0.12 * g, 0.002, 0.16); osc(bus, t + 0.075, 'sine', f * 1.335, 0.11 * g, 0.002, 0.3); osc(bus, t, 'sine', f * 3, 0.02 * g, 0.001, 0.05); },
+    // a mouse / trackpad click
+    click(bus, t, g) { noiseHit(bus, t, 'bandpass', 4200, 0.3 * g, 0.012, 5); osc(bus, t, 'sine', 1800, 0.06 * g, 0.0005, 0.015); noiseHit(bus, t + 0.05, 'bandpass', 3200, 0.12 * g, 0.01, 5); },
+    // the record slows to a stop
+    tapestop(bus, t, g) {
+      const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.45);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(200, t + 0.45);
+      env(og, t, 0.005, 0.12 * g, 0.45); o.connect(lp); lp.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.55);
+    }
   };
 
   /* ---------- sequencing ---------- */
@@ -113,8 +150,20 @@ window.Sound = (function () {
     if (st.clap && st.clap.includes(s16)) { noiseHit(bus, at, 'bandpass', 1500, 0.22, 0.1, 1.2); noiseHit(bus, at + 0.012, 'bandpass', 1500, 0.18, 0.12, 1.2); }
     if (st.hat === 'off8' && s16 % 4 === 2) noiseHit(bus, at, 'highpass', 8000, 0.07, 0.04);
     if (st.hat === 'soft8' && s16 % 2 === 0) noiseHit(bus, at, 'highpass', 9000, s16 % 4 === 2 ? 0.05 : 0.025, 0.03);
+    if (st.hat === 'trap') {
+      noiseHit(bus, at, 'highpass', 9000, s16 % 4 === 0 ? 0.08 : 0.04, 0.03);
+      if (s16 >= 12 && bar % 2 === 1) for (let r = 1; r < 3; r++) noiseHit(bus, at + (r * stepDur) / 3, 'highpass', 9500, 0.035, 0.02);
+    }
     if (st.hat === '16') noiseHit(bus, at, 'highpass', 9000, s16 % 4 === 2 ? 0.08 : 0.03, 0.03);
-    if (st.bass.includes(s16)) osc(bus, at, 'sine', mtof(note(deg, -1)), 0.3, 0.008, stepDur * 3.5);
+    if (st.bass.includes(s16)) {
+      if (st.sub) {
+        // an 808: a sine that drops into the note, with a touch of drive on top
+        const o = ac.createOscillator(), g = ac.createGain(), f = mtof(note(deg, -1));
+        o.frequency.setValueAtTime(f * 1.9, at); o.frequency.exponentialRampToValueAtTime(f, at + 0.05);
+        env(g, at, 0.004, 0.42, stepDur * 2.6); o.connect(g); g.connect(bus); o.start(at); o.stop(at + stepDur * 3);
+        osc(bus, at, 'triangle', f * 2, 0.05, 0.004, stepDur * 1.2, 900);
+      } else osc(bus, at, 'sine', mtof(note(deg, -1)), 0.3, 0.008, stepDur * 3.5);
+    }
     if (s16 === 0 && st.pad) pad(bus, at, [note(deg, 1), note(deg + 2, 1), note(deg + 4, 1)], stepDur * 16, st.pad);
     if (st.keys && (s16 === 0 || s16 === 10)) keysChord(bus, at, [note(deg), note(deg + 2), note(deg + 4), note(deg + 6)], s16 === 0 ? stepDur * 9 : stepDur * 5);
     const mel = [0, 2, 4, 7, 4, 2, 5, 4];

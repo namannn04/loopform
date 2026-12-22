@@ -26,9 +26,14 @@
        blur: { n, shutter },       // optional: motion blur, n exposures across `shutter` frames
        stop: { fps, jitter },      // optional: stop motion (holds poses, nudges each one by hand)
        paper: 0.6,                 // optional: paper fibres multiplied over the picture
-       reel: true                  // optional: also render a 1080×1920 vertical cut; draw(g, t, stage)
+       reel: true,                 // optional: also render a 1080×1920 vertical cut; draw(g, t, stage)
                                    // then gets stage = { W: 1080, H: 1920, vertical: true } and must lay out for it
+       post(g, t, stage) { ... }   // optional: after the overlay, on the finished frame (Story.fx glitches)
      });
+
+   Story.fx works on the finished pixels, for edit-style films: rgb(g, shift, rect) splits the
+   colour channels, slices(g, seed, amount, rect) tears the picture into shifted bands. Both stay
+   inside rect (stage units), so the paper colour at the edges of the frame is never touched.
 ================================================================== */
 window.Story = (function () {
   'use strict';
@@ -211,6 +216,10 @@ window.Story = (function () {
         g.setTransform(cv.width / api.stage.W, 0, 0, cv.height / api.stage.H, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
         g.save(); film.overlay(g, t, api.stage); g.restore();
       }
+      if (film.post) {
+        g.setTransform(cv.width / api.stage.W, 0, 0, cv.height / api.stage.H, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        g.save(); film.post(g, t, api.stage); g.restore();
+      }
       // grain: a fixed tile, offset every frame, mixed in very lightly
       g.setTransform(1, 0, 0, 1, 0, 0);
       const tile = grainTile(), f = Math.round(t * 60);
@@ -221,6 +230,64 @@ window.Story = (function () {
     }
   }
 
-  const api = { W, H, add, Renderer, clamp, mix, seg, E, rng, hex, cmix, ramp, FONTS, circle, rrect, shadow, rise, text, clean: false, stage: { W, H, vertical: false }, pending: [] };   // pending: promises the renderer waits for (images)
+  /* ---------- fx: glitches on the finished frame ---------- */
+  let fxA = null, fxB = null;
+  function fxCanvas(w, h) {
+    if (!fxA) { fxA = document.createElement('canvas'); fxB = document.createElement('canvas'); }
+    for (const c of [fxA, fxB]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return [fxA.getContext('2d'), fxB.getContext('2d')];
+  }
+  /** rect (stage units) → device pixels */
+  function devRect(g, rect) {
+    const k = g.canvas.width / api.stage.W;
+    const [x, y, w, h] = rect || [0, 0, api.stage.W, api.stage.H];
+    const X = Math.max(0, Math.round(x * k)), Y = Math.max(0, Math.round(y * k));
+    return [X, Y, Math.max(1, Math.min(g.canvas.width, Math.round((x + w) * k)) - X), Math.max(1, Math.min(g.canvas.height, Math.round((y + h) * k)) - Y), k];
+  }
+  const fx = {
+    /** chromatic split: red shifted by -d, blue by +d (stage px; [dx, dy] for a direction) */
+    rgb(g, d, rect) {
+      const [x, y, w, h, k] = devRect(g, rect);
+      const [dx, dy] = Array.isArray(d) ? d : [d, 0];
+      if (Math.abs(dx) + Math.abs(dy) < 0.3) return;
+      const [a, b] = fxCanvas(w, h);
+      a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'copy'; a.drawImage(g.canvas, x, y, w, h, 0, 0, w, h);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(x, y, w, h);
+      g.globalCompositeOperation = 'lighter';
+      [[-1, '#ff0000'], [0, '#00ff00'], [1, '#0000ff']].forEach(([s, col]) => {
+        b.globalCompositeOperation = 'copy'; b.drawImage(fxA, 0, 0);
+        b.globalCompositeOperation = 'source-over'; b.drawImage(fxA, Math.round(s * dx * k), Math.round(s * dy * k));
+        b.globalCompositeOperation = 'multiply'; b.fillStyle = col; b.fillRect(0, 0, w, h);
+        g.drawImage(fxB, x, y);
+      });
+      g.restore();
+    },
+    /** tear the picture into horizontal bands, each shifted sideways */
+    slices(g, seed, amount, rect, bands = 9) {
+      if (amount <= 0.001) return;
+      const [x, y, w, h, k] = devRect(g, rect);
+      const [a] = fxCanvas(w, h);
+      a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'copy'; a.drawImage(g.canvas, x, y, w, h, 0, 0, w, h);
+      const r = rng(seed);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      for (let i = 0; i < bands; i++) {
+        const by = Math.floor(r() * h), bh = Math.max(2, Math.floor((0.01 + r() * 0.09) * h)), sh = Math.round((r() - 0.5) * 2 * amount * 160 * k);
+        g.drawImage(fxA, 0, by, w, bh, sh, y + by, w, bh);
+        if (r() < 0.35) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.25 * amount; g.fillStyle = r() < 0.5 ? '#ff2a6d' : '#05d9e8'; g.fillRect(x, y + by, w, bh); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+        if (sh) g.drawImage(fxA, sh > 0 ? w - sh : 0, by, Math.abs(sh), bh, sh > 0 ? x : x + w + sh, y + by, Math.abs(sh), bh);
+      }
+      g.restore();
+    }
+  };
+  /** a beat grid: hits at t0 + i*period decaying with rate; returns 0..1 (1 right on the beat) */
+  function pulse(t, period, decay = 8, t0 = 0) { const x = (((t - t0) % period) + period) % period; return Math.exp(-x * decay); }
+  /** handheld-ish shake, deterministic: returns [dx, dy, rot] scaled by amp */
+  function shake(t, amp, speed = 26) {
+    const n = (s) => Math.sin(t * speed * s + s * 3.1) * 0.6 + Math.sin(t * speed * s * 2.3 + s) * 0.4;
+    return [n(1.0) * amp, n(1.37) * amp, n(0.71) * amp * 0.0012];
+  }
+
+  const api = { W, H, add, fx, pulse, shake, Renderer, clamp, mix, seg, E, rng, hex, cmix, ramp, FONTS, circle, rrect, shadow, rise, text, clean: false, stage: { W, H, vertical: false }, pending: [] };   // pending: promises the renderer waits for (images)
   return api;
 })();
