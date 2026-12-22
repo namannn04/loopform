@@ -1,6 +1,6 @@
 # Loopform: 3D motion loops and story spots
 
-A portfolio site for **25 original motion films**: 15 seamless 3D loops in four disciplines (Sculpture, Mechanics, Product, Brand), and 10 **Stories**: short films in several acts with scene transitions, from hand-made paper stop motion to code art.
+A portfolio site for **28 original motion films**: 3 high-energy **Edits** cut on the beat (a creator-style reel, a website showcase, an analytics dashboard), 10 **Stories**: short films in several acts with scene transitions, from hand-made paper stop motion to code art, and 15 seamless 3D loops in four disciplines (Sculpture, Mechanics, Product, Brand).
 
 The 3D loops share one **house look**: a studio floor that melts into an endless backdrop, a key light with soft shadows, ambient occlusion, the same lens, tone curve and grain. Four of them (Cradle, Gyro, Keystroke, Pods) are **photo-real**: chrome, brass, aluminium and lacquer that reflect a traced studio, with depth of field and a handheld camera. Every loop is **seamless**, so the last frame flows straight into the first, and its soundtrack loops with it.
 
@@ -39,6 +39,9 @@ The studio name is also sculpted inside the **Relief** film. If you change `bran
 | conveyor | Wrapped | Product |
 | mark | Mark | Brand |
 | emboss | Relief | Brand |
+| viral | Viral | Edits: a creator's day cut on the beat inside a 9:16 video, then the post blows up (also 9:16) |
+| launch | Launch | Edits: a website showcase: scroll, exploded 3D layers, dark mode, desktop → phone |
+| spike | Spike | Edits: the camera rides a revenue line, whips out to a live dashboard, and +312% slams in |
 | hello | Hello | Stories: a dandelion of 1,100 hellos in 106 languages that blows into "hello, world" (code art, also 9:16) |
 | ascii | ASCII | Stories: a gyroscope ray-marched into a terminal in characters, then pixels (code art, also 9:16) |
 | reveal | Reveal | Stories: particles swirl into the chrome Cradle, a scan passes and the render comes through (also 9:16) |
@@ -93,6 +96,8 @@ The script starts a few headless Chrome workers that ray-march every frame of `s
 To scrub a film by hand, serve the folder and open `studio/render.html?film=cradle`.
 
 Stories are drawn with Canvas 2D (`studio/story.js`), so they render in under a minute each. Every story is rendered twice: the master with its captions, and a clean plate without them (`media/plates/`). The site uses the plate wherever it sets its own type over the film. Story rules: the edges of the frame stay the film's paper colour, the action stays near the middle, and every story starts and ends on bare paper. To add one, write a `Story.add({ id, title, dur, bg, ..., draw(g, t) })` file in `studio/stories/`, add its `<script>` tag to `studio/render.html`, and mark captions with `rise(..., { cap: true })`. Optional per story: `stop: { fps, jitter }` for stop motion (poses held and nudged by hand), `paper: 0.5` for paper fibres, `blur: { n, shutter }` for motion blur, `reel: true` for a 9:16 cut, and `FONTS.hand()` for handwritten notes.
+
+Edits are stories too (`cat: 'Edits'`), with tools for cutting on the beat: `post(g, t)` runs on the finished frame, where `Story.fx.rgb()` splits the colour channels and `Story.fx.slices()` tears the picture into bands; `Story.pulse(t, period)` gives a punch on every beat and `Story.shake(t, amp)` a camera shake. The `hype` sound style is a half-time trap groove with an 808, and the foley adds `riser`, `impact`, `glitch`, `notif`, `click` and `tapestop`.
 
 The particle film (`studio/stories/10-portrait.js`, shown as Reveal) takes its subject from `studio/assets/portrait.js`: an embedded image, an optional exact silhouette (the 3D renderer draws one with `R.mask(id, t)`), a name and a layout. Put your own photo there, on a plain background, and it becomes a portrait.
 
