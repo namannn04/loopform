@@ -133,7 +133,7 @@
       g.fillStyle = '#0e0f14'; g.fillRect(0, 0, w, h);
       const vx = w * 0.06, vy = h * 0.08, vw = w * 0.88, vh = vw * 0.75;
       rrect(g, vx, vy, vw, vh, w * 0.03); g.save(); g.clip();
-      const pal = [['#3a1c71', '#ff2e63'], ['#d9a46c', '#6b3a1f'], ['#10121b', '#61afef'], ['#ff7a59', '#4a1942']][Math.floor(lt / BEAT * 2) % 4];
+      const pal = [['#3a1c71', '#ff2e63'], ['#d9a46c', '#6b3a1f'], ['#10121b', '#61afef'], ['#ff7a59', '#4a1942']][(Math.floor(lt / BEAT * 2) % 4 + 4) % 4];
       const gr = g.createLinearGradient(vx, vy, vx + vw, vy + vh); gr.addColorStop(0, pal[0]); gr.addColorStop(1, pal[1]); g.fillStyle = gr; g.fillRect(vx, vy, vw, vh);
       g.restore();
       // focus brackets snapping
