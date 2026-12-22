@@ -296,6 +296,7 @@
     'Mechanics': 'Satisfying physical systems: cradles, presses and marble runs, with every contact timed to the beat.',
     'Product': 'Hero shots for physical products, with real light, soft shadows and the moment the lid opens.',
     'Brand': 'Logos and wordmarks built out of solid form, made to sit at the start or end of any film.',
+    'Edits': 'High-energy edits cut on the beat: creator-style reels, website showcases and analytics, with whip pans, glitches and punch-ins.',
     'Stories': 'Short spots in three or four acts, with scene transitions, kinetic type and an end card. Made for launches and ads.'
   };
   $('#servicesGrid').innerHTML = cats.map((cat, i) => {
